@@ -796,12 +796,12 @@ document.addEventListener("keydown", e=>{
 });
 
 /* ---------- Google Drive sync (one small file in this app's private Drive folder) ---------- */
-const GOOGLE_CLIENT_ID = "";   // optional: paste your OAuth client ID here so you never type it on a device
+const GOOGLE_CLIENT_ID = "1049844591881-a9po8bc277jc3mh2ugaedqclnitb55fk.apps.googleusercontent.com";   // built in, so every browser is already set up (not a secret)
 const DRV = {tok:null, exp:0, fileId:null, st:"off", msg:"", last:0, busy:false, again:false, defer:false, tc:null, tcCid:"", pend:null, cool:0};
 const lsGet = k=>{ try{ return localStorage.getItem(k)||""; }catch(e){ return ""; } };
 const lsSet = (k,v)=>{ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} };
 const cid = ()=> lsGet("dashcid") || GOOGLE_CLIENT_ID;
-const wantDrive = ()=> lsGet("dashdrive")==="1" && !!cid();
+const wantDrive = ()=> !!cid() && lsGet("dashdrive")!=="0" && (lsGet("dashdrive")==="1" || !!GOOGLE_CLIENT_ID);
 const tokOk = ()=> !!DRV.tok && Date.now() < DRV.exp-60000;
 let _dq = null;
 function drvQueue(){ if(!wantDrive()) return; clearTimeout(_dq); _dq = setTimeout(()=>drvSync(false), 2500); }
@@ -919,7 +919,7 @@ function drvUi(){
   else if(!on) t="Not connected.";
   else if(st==="sync") t="Syncing\u2026";
   else if(st==="ok"){ t="Connected. "+(DRV.last?"Last synced "+new Date(DRV.last).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+".":"")+(DRV.msg?" "+DRV.msg:""); c+=" ok"; }
-  else if(st==="auth"){ t="Signed out. Tap anywhere on the page (or Sync now) to reconnect."+(DRV.msg?" ("+DRV.msg+")":""); }
+  else if(st==="auth"){ t="Signed out. Tap anywhere on the page to reconnect, or press the button below."+(DRV.msg?" ("+DRV.msg+")":""); }
   else if(st==="err"){ t="Problem: "+DRV.msg+(/403/.test(DRV.msg)?" (usually means the Google Drive API isn't enabled for your project, or this page's address isn't in Authorized JavaScript origins)":""); c+=" bad"; }
   else t="Connected.";
   s.className=c; s.textContent=t;
@@ -941,7 +941,7 @@ $("drvConnect").onclick = ()=>{
 $("drvNow").onclick = ()=>{ drvSync(true); };
 $("drvOff").onclick = ()=>{
   try{ if(DRV.tok && window.google) google.accounts.oauth2.revoke(DRV.tok, ()=>{}); }catch(e){}
-  lsSet("dashdrive",null); DRV.tok=null; DRV.st="off"; DRV.msg=""; drvUi();
+  lsSet("dashdrive","0"); DRV.tok=null; DRV.st="off"; DRV.msg=""; drvUi();
 };
 /* a token lasts about an hour; the first tap after it lapses renews it (a tap is needed so the browser allows the quick sign-in popup) */
 document.addEventListener("pointerdown", e=>{
