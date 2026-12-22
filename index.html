@@ -313,7 +313,7 @@
         <li>Go to <b>console.cloud.google.com</b> and create a project (any name).</li>
         <li><b>APIs &amp; Services &rarr; Library</b>: search for <b>Google Drive API</b> and click Enable.</li>
         <li><b>OAuth consent screen</b> (also called Google Auth Platform): choose External, give it any app name, use your email, and add your own Google account as a test user. Optional: click <b>Publish app</b> so it never asks you to re-approve.</li>
-        <li><b>Credentials &rarr; Create credentials &rarr; OAuth client ID &rarr; Web application</b>. Under <b>Authorized JavaScript origins</b> add <b id="drvOrigin"></b> then Create, and copy the Client ID.</li>
+        <li><b>Credentials &rarr; Create credentials &rarr; OAuth client ID &rarr; Web application</b>. Under <b>Authorized JavaScript origins</b> add <b id="drvOrigin"></b>, and under <b>Authorized redirect URIs</b> add <b id="drvRedir"></b> (needed on Android), then Create, and copy the Client ID.</li>
         <li>Paste the Client ID above and tap Connect. On your other device, open the page, paste the same ID and tap Connect.</li>
       </ol>
       <p>Only a small hidden file for this app is stored in your Drive. The page cannot see anything else there.</p>
@@ -817,8 +817,33 @@ function loadGis(){
     document.head.append(sc);
   });
 }
+/* On Android the sign-in popup can get stuck on a blank accounts.google.com page (for example when the dashboard was opened
+   from a widget or another app), so there the whole page goes to Google and comes back with the token in the #hash. */
+const USE_REDIRECT = /Android/i.test(navigator.userAgent);
+const redirUri = ()=> location.origin + location.pathname.replace(/index\.html$/,"");
+const ssGet = k=>{ try{ return sessionStorage.getItem(k)||""; }catch(e){ return ""; } };
+const ssSet = (k,v)=>{ try{ if(v==null) sessionStorage.removeItem(k); else sessionStorage.setItem(k,v); }catch(e){} };
+function goSignIn(){
+  const st = Array.from(crypto.getRandomValues(new Uint8Array(16)), b=>b.toString(16).padStart(2,"0")).join("");
+  ssSet("dashstate", st);
+  location.assign("https://accounts.google.com/o/oauth2/v2/auth?"+new URLSearchParams({client_id:cid(), redirect_uri:redirUri(), response_type:"token", scope:"https://www.googleapis.com/auth/drive.appdata", state:st}));
+}
+function takeRedirect(){                                  // true when we just came back from Google with a token
+  const p = new URLSearchParams(location.hash.slice(1));
+  if(!p.get("state") || !(p.get("access_token") || p.get("error"))) return false;
+  const want = ssGet("dashstate"); ssSet("dashstate", null);
+  history.replaceState(null,"",location.pathname+location.search);
+  if(!want || p.get("state")!==want) return false;       // not an answer to our own request
+  if(p.get("error")){ DRV.msg = p.get("error"); return false; }
+  DRV.tok = p.get("access_token"); DRV.exp = Date.now()+(+p.get("expires_in")||3600)*1000;
+  return true;
+}
 function getToken(interactive){
   if(tokOk()) return Promise.resolve(DRV.tok);
+  if(USE_REDIRECT){
+    if(!interactive) return Promise.reject(new Error("auth"));
+    goSignIn(); return new Promise(()=>{});              // the page is leaving
+  }
   return loadGis().then(()=> new Promise((res,rej)=>{
     if(!DRV.tc || DRV.tcCid!==cid()){
       DRV.tcCid = cid();
@@ -919,7 +944,7 @@ function drvUi(){
   else if(!on) t="Not connected.";
   else if(st==="sync") t="Syncing\u2026";
   else if(st==="ok"){ t="Connected. "+(DRV.last?"Last synced "+new Date(DRV.last).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+".":"")+(DRV.msg?" "+DRV.msg:""); c+=" ok"; }
-  else if(st==="auth"){ t="Signed out. Tap anywhere on the page to reconnect, or press the button below."+(DRV.msg?" ("+DRV.msg+")":""); }
+  else if(st==="auth"){ t=(USE_REDIRECT?"Signed out. Press Sync now to sign in with Google.":"Signed out. Tap anywhere on the page to reconnect, or press the button below.")+(DRV.msg?" ("+DRV.msg+")":""); }
   else if(st==="err"){ t="Problem: "+DRV.msg+(/403/.test(DRV.msg)?" (usually means the Google Drive API isn't enabled for your project, or this page's address isn't in Authorized JavaScript origins)":""); c+=" bad"; }
   else t="Connected.";
   s.className=c; s.textContent=t;
@@ -927,7 +952,7 @@ function drvUi(){
 }
 function drvOpen(){
   $("drvCid").value = cid(); $("drvOrigin").textContent = location.origin; drvUi();
-  $("drvWrap").hidden = false; loadGis().catch(()=>{});
+  $("drvRedir").textContent = redirUri(); $("drvWrap").hidden = false; if(!USE_REDIRECT) loadGis().catch(()=>{});
 }
 $("driveBtn").onclick = drvOpen;
 $("drvClose").onclick = ()=>{ $("drvWrap").hidden = true; };
@@ -945,7 +970,7 @@ $("drvOff").onclick = ()=>{
 };
 /* a token lasts about an hour; the first tap after it lapses renews it (a tap is needed so the browser allows the quick sign-in popup) */
 document.addEventListener("pointerdown", e=>{
-  if(e.target.closest && e.target.closest("#drvWrap")) return;
+  if(USE_REDIRECT || (e.target.closest && e.target.closest("#drvWrap"))) return;
   if(wantDrive() && !DRV.busy && !tokOk() && Date.now()>DRV.cool){ DRV.cool=Date.now()+20000; drvSync(false); }
 }, true);
 function drvPoll(){
@@ -956,11 +981,14 @@ setInterval(drvPoll, 45000);
 document.addEventListener("visibilitychange", drvPoll);
 window.addEventListener("online", drvPoll);
 document.addEventListener("focusout", ()=>{ if(DRV.defer) setTimeout(()=>{ if(!editingNow()){ DRV.defer=false; drvSync(false); } }, 400); });
-if(wantDrive()){ DRV.st="auth"; loadGis().catch(()=>{}); }
+window.addEventListener("pageshow", e=>{ if(e.persisted && DRV.busy) location.reload(); });   // pressed Back on the Google page
+const cameBack = takeRedirect();
+if(wantDrive()){ DRV.st="auth"; if(!USE_REDIRECT) loadGis().catch(()=>{}); }
 drvUi();
 
 /* go */
 mktTick(); applyCollapse(); renderLinks(); renderTiles(); renderNotes(); renderTodos(); loadWeather();
+if(cameBack) drvSync(false);
 cryptoTick().then(fastLoop); setInterval(()=>{ if(!document.hidden) cryptoTick(); }, CRYPTO_MS);
 setInterval(loadWeather, 15*60*1000);
 </script>
