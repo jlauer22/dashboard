@@ -256,6 +256,9 @@
   body.sorting,body.sorting *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important}
   @media (pointer:coarse){.grip{width:40px;height:46px}.ti .grip{height:46px}.grip::before{height:20px}}
   .tiles.editing a.tile,.links.editing a.bigbtn{touch-action:none}
+  .bigbtn .grip{display:none;height:auto;min-height:0;align-self:stretch;margin:-2px 0 -2px -6px;width:38px}
+  @media (pointer:coarse){.bigbtn .grip{display:grid}}
+  html,body{overscroll-behavior-y:none}
   .drvh{font-size:12.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--dim);margin:4px 0 6px}
 </style>
 </head>
@@ -629,10 +632,11 @@ function renderLinks(){
   if(!S.links.length) box.insertAdjacentHTML("beforeend",'<div class="note" style="margin:0">No links yet. Tap Edit, then + Add link.</div>');
   S.links.forEach((l,i)=>{
     const a = document.createElement("a");
+    if(S.links.length>1) a.dataset.g=1;
     a.className="bigbtn"; a.href=l.u; a.target="_blank"; a.rel="noopener"; a.draggable=false; a.dataset.i=i; a.title=l.sub||host(l.u);
-    a.innerHTML = linkIcon(l)+`<span class="bt"><b>${esc(l.n)}</b><span>${esc(l.sub||host(l.u))}</span></span><span class="arrow">&#8599;</span>`+
+    a.innerHTML = (S.links.length>1?'<span class="grip" title="Drag to reorder"></span>':"")+linkIcon(l)+`<span class="bt"><b>${esc(l.n)}</b><span>${esc(l.sub||host(l.u))}</span></span><span class="arrow">&#8599;</span>`+
       `<span class="ed2"><button data-a="l" title="Move up">&#8593;</button><button data-a="e" title="Edit">&#9998;</button><button data-a="x" title="Remove">&times;</button><button data-a="r" title="Move down">&#8595;</button></span>`;
-    a.onclick = e=>{ if(linkEditing) e.preventDefault(); };
+    a.onclick = e=>{ if(linkEditing || (e.target.closest && e.target.closest(".grip"))) e.preventDefault(); };
     a.querySelectorAll(".ed2 button").forEach(b=> b.onclick = e=>{
       e.preventDefault(); e.stopPropagation();
       const act=b.dataset.a;
@@ -902,7 +906,7 @@ function sortable(box, o){
     if(o.handle){ if(!e.target.closest(o.handle)) return; }
     else if(e.target.closest(box.classList.contains("editing") ? "input,textarea,select,[contenteditable]" : "button,input,textarea,select,[contenteditable]")) return;   // in Edit mode a drag may start on the little buttons; a plain tap still presses them
     st={it,id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,type:e.pointerType,started:false,timer:0,raf:0};
-    st.instant = !!o.handle || (e.pointerType!=="mouse" && box.classList.contains("editing"));
+    st.instant = !!o.handle || (e.pointerType!=="mouse" && (box.classList.contains("editing") || !!e.target.closest(".grip")));
     if(!st.instant && e.pointerType!=="mouse") st.timer=setTimeout(()=>{ if(st && !st.started) begin(); }, 300);
     document.addEventListener("pointermove",move); document.addEventListener("pointerup",up);
     document.addEventListener("pointercancel",cancel); document.addEventListener("touchmove",tm,{passive:false}); document.addEventListener("keydown",key);
