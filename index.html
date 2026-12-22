@@ -210,7 +210,7 @@
   @media(max-width:600px){header .hr{justify-content:stretch}header .hr button{flex:1}.sel{max-width:130px}}
   /* notes + checklist side by side */
   .right{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start;min-width:0}
-  @media(max-width:820px){.right{display:contents}[data-sec="tasks"]{order:3}[data-sec="weather"]{order:4}}
+  @media(max-width:820px){.right{display:contents}[data-sec="tasks"]{order:2}[data-sec="notes"]{order:3}[data-sec="weather"]{order:4}}
   .todoadd{display:flex;gap:8px}
   .todoadd input{flex:1}
   .todoadd button{flex:none;min-height:40px;padding:0 14px}
@@ -277,10 +277,12 @@
   .day{cursor:pointer;border:1px solid transparent}
   .day:hover{border-color:rgba(0,229,255,.35)}
   .day.sel{border-color:var(--accent);box-shadow:0 0 8px rgba(0,229,255,.25)}
-  .hcap{color:var(--dim);font-size:11px;margin-top:6px;letter-spacing:.02em}
-  .hours{display:flex;gap:3px;overflow-x:auto;margin-top:3px;padding-bottom:3px;scrollbar-width:thin;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
-  .hh{flex:0 0 46px;text-align:center;background:var(--inset);border:1px solid transparent;border-radius:4px;padding:3px 0;font-size:12px;line-height:1.25}
-  .hh .d{color:var(--dim);font-size:11px} .hh .i{font-size:15px;line-height:1.25} .hh .pr{color:var(--accent);font-size:10.5px}
+  .hours{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin-top:6px}
+  .hh{text-align:center;background:var(--inset);border:1px solid transparent;border-radius:3px;padding:2px 0 1px;line-height:1.15;min-width:0;overflow:hidden}
+  .hh .d{color:var(--dim);font-size:9px;letter-spacing:-.02em}
+  .hh .i{font-size:12px;line-height:1.2}
+  .hh .t{font-size:10.5px;letter-spacing:-.03em}
+  .hh.wet{background:rgba(0,229,255,.13)}
   .hh.now{border-color:var(--accent)} .hh.past{opacity:.45}
   .drvh{font-size:12.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--dim);margin:4px 0 6px}
 </style>
@@ -717,40 +719,33 @@ function renderWTabs(){
   const box=$("wtabs"); box.innerHTML=""; box.hidden = S.cities.length<2; const cur=wIdx();
   S.cities.forEach((c,i)=>{
     const b=document.createElement("button"); b.type="button"; b.className="wtab"+(i===cur?" on":""); b.textContent=c.n; b.title=c.full||c.n; b.setAttribute("aria-pressed", String(i===cur));
-    b.onclick=()=>{ try{ localStorage.setItem("dashcityi",String(i)); }catch(e){} wSel=-1; renderWTabs(); loadWeather(); };
+    b.onclick=()=>{ try{ localStorage.setItem("dashcityi",String(i)); }catch(e){} wSel=0; renderWTabs(); loadWeather(); };
     box.append(b);
   });
 }
-let wSel = -1;                                                     // which day's hourly forecast is open (-1 = none)
-const hourLbl = t=>{ const h=+t.slice(11,13); return (h%12||12)+(h<12?"AM":"PM"); };
+let wSel = 0;                                                      // which day the hourly grid shows (0 = today)
+const hourLbl = t=>{ const h=+t.slice(11,13); return (h%12||12)+(h<12?"a":"p"); };
 function wxHtml(data, sel){
   const cu=data.current, d=data.daily, hr=data.hourly, [desc,ico]=wx(cu.weather_code);
   const days = d.time.map((t,i)=>{
     const dn = new Date(t+"T12:00").toLocaleDateString([], {weekday:"short"}), pr = d.precipitation_probability_max[i]??0;
-    return `<div class="day${i===sel?" sel":""}" data-i="${i}" role="button" tabindex="0" aria-pressed="${i===sel}" title="Hourly forecast"><div class="d">${i===0?"Today":dn}${pr>=30?`<span class="pr"> ${pr}%</span>`:""}</div><div class="i">${wx(d.weather_code[i])[1]}</div><div>${Math.round(d.temperature_2m_max[i])}°<span class="d">/${Math.round(d.temperature_2m_min[i])}°</span></div></div>`;
+    return `<div class="day${i===sel?" sel":""}" data-i="${i}" role="button" tabindex="0" aria-pressed="${i===sel}" title="Show this day hour by hour"><div class="d">${i===0?"Today":dn}${pr>=30?`<span class="pr"> ${pr}%</span>`:""}</div><div class="i">${wx(d.weather_code[i])[1]}</div><div>${Math.round(d.temperature_2m_max[i])}°<span class="d">/${Math.round(d.temperature_2m_min[i])}°</span></div></div>`;
   }).join("");
   let hours = "";
   if(sel>=0 && sel<d.time.length && hr && hr.time){
     const date=d.time[sel], nowH=(cu.time||"").slice(0,13), cells=[];
     hr.time.forEach((t,j)=>{
       if(t.slice(0,10)!==date) return;
-      const isNow=t.slice(0,13)===nowH, past=sel===0 && nowH && t.slice(0,13)<nowH, pr=hr.precipitation_probability?hr.precipitation_probability[j]:0;
-      cells.push(`<div class="hh${isNow?" now":""}${past?" past":""}"><div class="d">${isNow?"Now":hourLbl(t)}</div><div class="i">${wx(hr.weather_code[j])[1]}</div><div>${Math.round(hr.temperature_2m[j])}°</div><div class="pr">${pr>=30?pr+"%":"&nbsp;"}</div></div>`);
+      const isNow=t.slice(0,13)===nowH, past=sel===0 && nowH && t.slice(0,13)<nowH, pr=hr.precipitation_probability?(hr.precipitation_probability[j]||0):0, desc=wx(hr.weather_code[j])[0];
+      cells.push(`<div class="hh${isNow?" now":""}${past?" past":""}${pr>=30?" wet":""}" title="${hourLbl(t)} · ${Math.round(hr.temperature_2m[j])}° · ${desc}${pr?" · "+pr+"% rain":""}"><div class="d">${isNow?"now":hourLbl(t)}</div><div class="i">${wx(hr.weather_code[j])[1]}</div><div class="t">${Math.round(hr.temperature_2m[j])}°</div></div>`);
     });
-    const dl = new Date(date+"T12:00").toLocaleDateString([], {weekday:"long",month:"short",day:"numeric"});
-    hours = `<div class="hcap">${dl} · hourly</div><div class="hours" id="hours">${cells.join("")}</div>`;
+    hours = `<div class="hours" id="hours">${cells.join("")}</div>`;
   }
   return `<div class="wx-now"><div class="wx-ico">${ico}</div><div class="wx-big">${Math.round(cu.temperature_2m)}°F</div><div class="wx-txt"><div class="wx-desc">${desc}</div><div class="wx-meta">feels ${Math.round(cu.apparent_temperature)}° · wind ${Math.round(cu.wind_speed_10m)} mph</div></div></div><div class="days">${days}</div>${hours}`;
 }
-function wxShow(data){
-  $("wx").innerHTML = wxHtml(data, wSel);
-  const hb=$("hours"); if(!hb) return;
-  const target = hb.querySelector(".hh.now") || hb.children[6];     // today: start at the current hour; other days: start at 6 AM
-  if(target) hb.scrollLeft = Math.max(0, target.getBoundingClientRect().left - hb.getBoundingClientRect().left + hb.scrollLeft - 4);
-  hb.addEventListener("wheel", e=>{ if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){ hb.scrollLeft+=e.deltaY; e.preventDefault(); } }, {passive:false});
-}
+function wxShow(data){ $("wx").innerHTML = wxHtml(data, wSel); }
 function wxToggle(i){
-  wSel = (wSel===i) ? -1 : i;
+  wSel = i;
   const c=S.cities[wIdx()], hit=WCACHE[c.lat+","+c.lon]; if(hit) wxShow(hit.data);
 }
 $("wx").addEventListener("click", e=>{ const dd=e.target.closest(".day"); if(dd) wxToggle(+dd.dataset.i); });
