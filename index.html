@@ -210,7 +210,7 @@
   @media(max-width:600px){header .hr{justify-content:stretch}header .hr button{flex:1}.sel{max-width:130px}}
   /* notes + checklist side by side */
   .right{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start;min-width:0}
-  @media(max-width:820px){.right{display:contents}[data-sec="tasks"]{order:2}[data-sec="notes"]{order:3}[data-sec="weather"]{order:4}}
+  @media(max-width:820px){.right{display:contents}[data-sec="tasks"]{order:2}[data-sec="notes"]{order:3}[data-sec="countdowns"]{order:4}[data-sec="weather"]{order:5}}
   .todoadd{display:flex;gap:8px}
   .todoadd input{flex:1}
   .todoadd button{flex:none;min-height:40px;padding:0 14px}
@@ -284,6 +284,34 @@
   .hh .t{font-size:10.5px;letter-spacing:-.03em}
   .hh.wet{background:rgba(0,229,255,.13)}
   .hh.now{border-color:var(--accent)} .hh.past{opacity:.45}
+  .bkbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:7px 12px;border:1px solid rgba(0,229,255,.4);border-radius:8px;background:rgba(0,229,255,.07);font-size:13px}
+  .bkbar[hidden]{display:none} .bkb{display:flex;gap:6px}
+  .stalenote{display:none;color:#ffcf5a;font-size:12.5px;margin-top:8px} .stalenote.show{display:block}
+  .tile.stale .tp{opacity:.4} .card.stale #asof{color:#ffcf5a}
+  .tile.sel{border-color:var(--accent)!important;box-shadow:0 0 10px rgba(0,229,255,.3)}
+  .chart{margin-top:8px;padding:8px 10px 6px;background:var(--inset);border:1px solid var(--line);border-radius:6px}
+  .chart[hidden]{display:none}
+  .ch-top{display:flex;align-items:baseline;gap:8px;min-width:0}
+  .ch-top b{letter-spacing:.06em;font-size:13px} .ch-px{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+  .ch-c{font-size:12px;color:var(--dim)} .ch-c.up{color:var(--up)} .ch-c.down{color:var(--down)}
+  .ch-sp{flex:1} .ch-y{font-size:12px;color:var(--accent);text-decoration:none;white-space:nowrap}
+  .ch-top .small{min-height:24px;padding:0 8px;line-height:1;align-self:center}
+  #chSvg{display:block;width:100%;height:76px;margin-top:4px;touch-action:pan-y;color:var(--up);cursor:crosshair}
+  #chSvg.down{color:var(--down)}
+  #chSvg .ln{fill:none;stroke:currentColor;stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+  #chSvg .prev{stroke:var(--dim);stroke-width:1;stroke-dasharray:3 3;opacity:.7;vector-effect:non-scaling-stroke}
+  #chSvg .xh{stroke:var(--text);stroke-width:1;opacity:.6;vector-effect:non-scaling-stroke}
+  .ch-ax{display:flex;justify-content:space-between;gap:8px;color:var(--dim);font-size:10.5px;margin-top:2px;font-variant-numeric:tabular-nums}
+  .ch-ax #chInfo{flex:1;text-align:center;color:var(--text);font-size:11.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cdadd{display:flex;flex-direction:column;gap:6px}
+  .cdrow{display:flex;gap:6px} .cdrow input{flex:1 1 0;min-width:0} .cdrow input[type=time]{flex:0 0 112px}
+  .cd{display:flex;align-items:center;gap:8px;padding:8px 2px;border-top:1px solid var(--line)}
+  #cdList .cd:first-child{border-top:none;margin-top:4px}
+  .cd .cdn{flex:1;min-width:0;overflow-wrap:anywhere}
+  .cd .cdw{color:var(--dim);font-size:11.5px}
+  .cd .cdt{flex:none;max-width:60%;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--accent);font-size:13.5px}
+  .cd.over .cdt{color:var(--dim);font-weight:400;font-size:12.5px} .cd.today .cdt{color:var(--up)} .cd.over .cdn{color:var(--dim)}
+  .cd .del{flex:none;border:none;background:none;color:var(--dim);font-size:20px;line-height:1;width:34px;min-height:34px;padding:0} .cd .del:hover{color:var(--down)}
   .drvh{font-size:12.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--dim);margin:4px 0 6px}
 </style>
 </head>
@@ -293,11 +321,18 @@
   <div class="clk"><span id="clock"></span><span id="clock24" title="24-hour time"></span></div>
   <div class="hr"><button id="hideAll" class="small" title="Collapse every section (Esc)">Hide all</button><button id="driveBtn" class="small" title="Sync with your Google Drive">&#9729; Drive sync</button></div>
 </header>
+<div class="bkbar" id="bkBar" hidden><span id="bkTxt"></span><span class="bkb"><button id="bkNow" class="small">Back up now</button><button id="bkLater" class="small" title="Remind me again in a week">Later</button></span></div>
 
 <section class="card" id="tickCard" data-sec="markets">
   <h2><span class="hl"><button class="tg" type="button" aria-expanded="true"><span class="chev">&#9662;</span> Markets</button><span id="mkt" class="mkt"></span><span id="asof" class="asof"></span></span><span class="acts"><button id="refreshBtn" class="small" title="Refresh prices">&#8635;</button><button id="editBtn" class="small">Edit</button></span></h2>
   <div class="cbody">
     <div class="tiles" id="tiles"></div>
+    <div class="chart" id="chart" hidden>
+      <div class="ch-top"><b id="chName"></b><span id="chPx" class="ch-px"></span><span id="chChg"></span><span class="ch-sp"></span><a id="chYahoo" class="ch-y" target="_blank" rel="noopener">Yahoo &#8599;</a><button id="chClose" class="small" aria-label="Close chart">&times;</button></div>
+      <svg id="chSvg" viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label="Intraday price chart"></svg>
+      <div class="ch-ax"><span id="chA"></span><span id="chInfo"></span><span id="chB"></span></div>
+    </div>
+    <div class="stalenote" id="staleNote"></div>
     <div class="srcnote" id="srcNote"></div>
   </div>
 </section>
@@ -308,6 +343,17 @@
       <h2><button class="tg" type="button" aria-expanded="true"><span class="chev">&#9662;</span> Quick links</button><span class="acts"><button id="linkEdit" class="small">Edit</button></span></h2>
       <div class="cbody">
         <div class="links" id="links"></div>
+      </div>
+    </section>
+
+    <section class="card" data-sec="countdowns">
+      <h2><button class="tg" type="button" aria-expanded="true"><span class="chev">&#9662;</span> Countdowns</button></h2>
+      <div class="cbody">
+        <div class="cdadd">
+          <input id="cdName" type="text" placeholder="Event name…" autocomplete="off" enterkeyhint="done" maxlength="80">
+          <div class="cdrow"><input id="cdDate" type="date" aria-label="Date"><input id="cdTime" type="time" aria-label="Time (optional)" title="Time (optional)"><button id="cdAdd">Add</button></div>
+        </div>
+        <div id="cdList"></div>
       </div>
     </section>
 
@@ -350,7 +396,7 @@
     <div class="drvb"><button id="drvConnect">Connect</button><button id="drvNow" class="small">Sync now</button><button id="drvOff" class="small">Disconnect</button></div>
     <div class="drvh">Backup</div>
     <div class="drvb"><button id="bkExport" class="small">Export backup</button><button id="bkImport" class="small">Import backup</button><input id="bkFile" type="file" accept=".json,application/json" hidden></div>
-    <div class="drvs" id="bkMsg">Saves your notes, checklist, links and tickers to a file you can keep.</div>
+    <div class="drvs" id="bkMsg"></div>
     <details class="drvd"><summary>One-time setup</summary>
       <ol>
         <li>Go to <b>console.cloud.google.com</b> and create a project (any name).</li>
@@ -366,7 +412,7 @@
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undoBtn">Undo</button></div>
 
 <script>
-var SORTING = false;
+var SORTING = false, chartSym = null;
 const DEF = {
   listUrl: "https://x.com/i/lists/1829924883125485684",
   tvUrl: "https://www.tradingview.com/watchlists/172818253/",
@@ -391,7 +437,8 @@ const DEF = {
     {l:"ETH",   s:"ETH-USD", cg:"ethereum"},
     {l:"NVDA",  s:"NVDA"}
   ],
-  notes: []
+  notes: [],
+  countdowns: []
 };
 function readStored(){ try{ return JSON.parse(localStorage.getItem("dash3")||localStorage.getItem("dash2")||"{}"); }catch(e){ return {}; } }
 function load(){
@@ -418,6 +465,8 @@ if(!S.collapsed||typeof S.collapsed!=="object") S.collapsed = {};
 if(!Array.isArray(S.todos)) S.todos = [];
 function fixCities(){ const ok=Array.isArray(S.cities)&&S.cities.length&&S.cities.every(c=>c&&typeof c.n==="string"&&isFinite(c.lat)&&isFinite(c.lon)); if(!ok) S.cities=DEF.cities.map(c=>({...c})); }
 fixCities();
+if(!Array.isArray(S.countdowns)) S.countdowns = [];
+if(!S.born){ S.born = Date.now(); save(true); }
 function save(local){ if(!local) S.ts = Date.now(); try{localStorage.setItem("dash3", JSON.stringify(S));}catch(e){} if(!local){ try{ drvQueue(); }catch(e){} } }
 const $ = id => document.getElementById(id);
 const esc = s => String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -430,6 +479,8 @@ function tick(){
   if($("clock").textContent!==a) $("clock").textContent = a;
   if($("clock24").textContent!==m) $("clock24").textContent = m;
   try{ mktTick(); }catch(e){}
+  try{ cdTick(); }catch(e){}
+  try{ staleTick(); }catch(e){}
 }
 tick(); setInterval(tick, 1000);
 /* ---------- US stock market hours (NYSE / Nasdaq: 9:30 AM - 4:00 PM ET) ---------- */
@@ -530,7 +581,7 @@ function renderTiles(){
   S.tiles.forEach((t,i)=>{
     const d = P[t.l.toLowerCase()] || {};
     const a = document.createElement("a");
-    a.className="tile"; a.href=yurl(t.s); a.target="_blank"; a.rel="noopener"; a.draggable=false; a.dataset.i=i;
+    a.className="tile"; a.href=yurl(t.s); a.target="_blank"; a.rel="noopener"; a.draggable=false; a.dataset.i=i; a.title="Tap for today's chart"; if(chartSym===t.s) a.classList.add("sel");
     const up = d.c>0, down = d.c<0;
     if(up) a.classList.add("tu"); else if(down) a.classList.add("td");
     const ch = d.c==null ? "" : (d.c>0?"+":"")+d.c.toFixed(2)+"%";
@@ -538,7 +589,7 @@ function renderTiles(){
       `<div class="ed"><button data-a="l" title="Move left">&#8249;</button><button data-a="e" title="Edit">&#9998;</button><button data-a="x" title="Remove">&times;</button><button data-a="r" title="Move right">&#8250;</button></div>`;
     const pv = prevP[t.l.toLowerCase()];
     if(pv && d.p!=null && fmtP(d.p)!==pv.s) a.querySelector(".tp").classList.add(d.p>pv.p?"fu":"fd");
-    a.onclick = e=>{ if(editing) e.preventDefault(); };
+    a.onclick = e=>{ if(editing){ e.preventDefault(); return; } if(e.ctrlKey||e.metaKey||e.shiftKey) return; e.preventDefault(); chartToggle(i); };
     a.querySelectorAll(".ed button").forEach(b=> b.onclick = e=>{
       e.preventDefault(); e.stopPropagation();
       const act=b.dataset.a;
@@ -563,8 +614,9 @@ function renderTiles(){
     S.tiles.push({l:l.trim(), s:s2.trim()}); save(); renderTiles(); loadPrices();
   };
   box.append(add);
+  try{ chartHead(); staleTick(); }catch(e){}
 }
-$("editBtn").onclick = ()=>{ editing=!editing; $("editBtn").textContent = editing?"Done":"Edit"; renderTiles(); };
+$("editBtn").onclick = ()=>{ editing=!editing; $("editBtn").textContent = editing?"Done":"Edit"; if(editing) chartClose(); renderTiles(); };
 
 // Browsers block some price sites unless they allow cross-site requests, so try a direct request first,
 // then free public relays. Whichever works is remembered.
@@ -608,7 +660,7 @@ async function loadCrypto(){
   try{
     const r = await fetch("https://api.coingecko.com/api/v3/simple/price?vs_currencies=usd&include_24hr_change=true&ids="+cg.map(t=>t.cg).join(","), {credentials:"omit"});
     const j = await r.json();
-    cg.forEach(t=>{ const x=j[t.cg]; if(x&&x.usd!=null){ P[key(t)]={p:x.usd,c:x.usd_24h_change??null}; } });
+    cg.forEach(t=>{ const x=j[t.cg]; if(x&&x.usd!=null){ P[key(t)]={p:x.usd,c:x.usd_24h_change??null,at:Date.now()}; } });
   }catch(e){}
 }
 async function loadPrices(){
@@ -618,7 +670,7 @@ async function loadPrices(){
     // Yahoo covers everything, including any crypto tile CoinGecko hasn't filled yet
     const need = S.tiles.filter(t=>!(t.cg && P[key(t)] && Date.now()-lastCrypto<CRYPTO_MS*2));
     let okN = 0;
-    const one = async t=>{ try{ P[key(t)] = await yahooQuote(t.s); okN++; }catch(e){} };
+    const one = async t=>{ try{ P[key(t)] = {...(await yahooQuote(t.s)), at:Date.now()}; okN++; }catch(e){} };
     if(need.length){ await one(need[0]); await Promise.all(need.slice(1).map(one)); }
     if(okN) lastGood = Date.now();
     const rateLimited = Object.values(routeErrs).some(v=>/429|timed out/.test(v));
@@ -648,6 +700,160 @@ async function fastLoop(){
 }
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ delayMs = FAST_MS; loadPrices(); cryptoTick(); } });
 $("refreshBtn").onclick = ()=>{ delayMs = FAST_MS; cryptoTick().then(loadPrices); };
+
+/* ---------- Intraday mini chart (tap a ticker) ---------- */
+const CH = {}; let chartTimer = 0, chartPts = null;
+const hm = ms => new Date(ms).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}).replace(/\s?([AP])M/i,(m,a)=>a.toLowerCase());
+async function intraday(sym){
+  const j = await getJSON("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(sym)+"?range=1d&interval=5m");
+  const r = j.chart && j.chart.result && j.chart.result[0];
+  if(!r || !r.timestamp || !r.indicators || !r.indicators.quote) throw new Error("no data");
+  const q = r.indicators.quote[0], pts = [];
+  r.timestamp.forEach((t,i)=>{ const c=q.close[i]; if(c!=null) pts.push([t*1000,c]); });
+  if(pts.length<2) throw new Error("no data yet");
+  return {pts, prev:(r.meta&&(r.meta.chartPreviousClose??r.meta.previousClose))};
+}
+function chartTile(){ return S.tiles.find(t=>t.s===chartSym); }
+function chartHead(){
+  if(!chartSym) return;
+  const t=chartTile(); if(!t){ chartClose(); return; }
+  const d=P[key(t)]||{}; $("chName").textContent=t.l; $("chYahoo").href=yurl(t.s);
+  $("chPx").textContent = fmtP(d.p);
+  const c=d.c, e=$("chChg"); e.textContent = c==null?"":(c>0?"+":"")+c.toFixed(2)+"%"; e.className = "ch-c"+(c>0?" up":c<0?" down":"");
+}
+function chartToggle(i){ const t=S.tiles[i]; if(!t) return; if(chartSym===t.s){ chartClose(); return; } chartOpen(t.s); }
+function chartOpen(sym){
+  chartSym=sym; $("chart").hidden=false; chartHead(); renderTiles();
+  $("chSvg").innerHTML=""; $("chA").textContent=""; $("chB").textContent=""; $("chInfo").textContent="Loading chart…";
+  clearInterval(chartTimer); chartTimer=setInterval(()=>{ if(chartSym && !document.hidden) loadChart(); }, 60000);
+  loadChart();
+}
+function chartClose(){
+  chartSym=null; clearInterval(chartTimer); chartPts=null; const c=$("chart"); if(c) c.hidden=true;
+  if($("tiles")) document.querySelectorAll("#tiles a.tile.sel").forEach(a=>a.classList.remove("sel"));
+}
+async function loadChart(){
+  const sym=chartSym, hit=CH[sym];
+  if(hit && Date.now()-hit.t<45000){ chartDraw(hit.d); return; }
+  if(hit) chartDraw(hit.d);
+  try{ const d=await intraday(sym); CH[sym]={t:Date.now(),d}; if(sym===chartSym) chartDraw(d); }
+  catch(e){ if(sym===chartSym && !hit) $("chInfo").textContent="Couldn't load chart ("+e.message+")"; }
+}
+function chartDraw(d){
+  const pts=d.pts, W=300, H=80, pad=4; chartPts=d;
+  let dHi=-1e18, dLo=1e18; pts.forEach(p=>{ if(p[1]>dHi) dHi=p[1]; if(p[1]<dLo) dLo=p[1]; });
+  let hi=dHi, lo=dLo; if(d.prev!=null){ hi=Math.max(hi,d.prev); lo=Math.min(lo,d.prev); } if(hi===lo){ hi+=1; lo-=1; }
+  const t0=pts[0][0], t1=pts[pts.length-1][0], X=t=>(t-t0)/((t1-t0)||1)*W, Y=v=>pad+(hi-v)/(hi-lo)*(H-2*pad);
+  const last=pts[pts.length-1][1], up = d.prev!=null ? last>=d.prev : last>=pts[0][1];
+  const line=pts.map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ");
+  const svg=$("chSvg"); svg.setAttribute("class", up?"up":"down");
+  svg.innerHTML = `<defs><linearGradient id="chg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".30"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>`+
+    (d.prev!=null ? `<line x1="0" x2="${W}" y1="${Y(d.prev).toFixed(1)}" y2="${Y(d.prev).toFixed(1)}" class="prev"/>` : "")+
+    `<polygon points="0,${H} ${line} ${W},${H}" fill="url(#chg)"/><polyline points="${line}" class="ln"/><line id="chX" x1="0" x2="0" y1="0" y2="${H}" class="xh" style="display:none"/>`;
+  const day = new Date(t1).toDateString()!==new Date().toDateString() ? new Date(t0).toLocaleDateString([], {weekday:"short"})+" " : "";
+  $("chA").textContent = day+hm(t0); $("chB").textContent = hm(t1);
+  chartInfoDefault(dHi,dLo,d.prev); chartHead();
+}
+function chartInfoDefault(hi,lo,prev){ $("chInfo").textContent = "H "+fmtP(hi)+" · L "+fmtP(lo)+(prev!=null?" · prev "+fmtP(prev):""); }
+(function(){
+  const svg=$("chSvg");
+  const show = e=>{
+    const d=chartPts; if(!d) return; const r=svg.getBoundingClientRect(); if(!r.width) return;
+    const f=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)), t0=d.pts[0][0], t1=d.pts[d.pts.length-1][0], tt=t0+f*(t1-t0);
+    let best=d.pts[0]; d.pts.forEach(p=>{ if(Math.abs(p[0]-tt)<Math.abs(best[0]-tt)) best=p; });
+    const x=(best[0]-t0)/((t1-t0)||1)*300, xl=$("chX"); if(xl){ xl.setAttribute("x1",x); xl.setAttribute("x2",x); xl.style.display=""; }
+    $("chInfo").textContent = fmtP(best[1])+" · "+hm(best[0]);
+  };
+  const off = ()=>{ const d=chartPts; if(!d) return; const xl=$("chX"); if(xl) xl.style.display="none"; let hi=-1e18,lo=1e18; d.pts.forEach(p=>{ if(p[1]>hi) hi=p[1]; if(p[1]<lo) lo=p[1]; }); chartInfoDefault(hi,lo,d.prev); };
+  svg.addEventListener("pointermove",show); svg.addEventListener("pointerdown",show); svg.addEventListener("pointerleave",off); svg.addEventListener("pointercancel",off); svg.addEventListener("pointerup",e=>{ if(e.pointerType!=="mouse") off(); });
+  $("chClose").onclick = chartClose;
+})();
+
+/* ---------- Stale price warning (the free price source can break) ---------- */
+let startedAt = Date.now(), visAt = startedAt;
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) visAt = Date.now(); });
+const ago = ms => { const m=Math.floor(ms/60000); return m<1 ? Math.max(1,Math.round(ms/1000))+"s" : m<60 ? m+"m" : Math.floor(m/60)+"h "+(m%60)+"m"; };
+function staleTick(){
+  if(document.hidden) return;
+  const now=Date.now(), base=Math.max(startedAt,visAt); let n=0, worst=0;
+  document.querySelectorAll("#tiles a.tile").forEach(a=>{
+    const t=S.tiles[+a.dataset.i]; if(!t) return;
+    const e=P[key(t)], age=now-Math.max((e&&e.at)||0, base), stale = age > (t.cg?180000:120000);
+    a.classList.toggle("stale", stale); if(stale){ n++; worst=Math.max(worst,age); }
+  });
+  $("tickCard").classList.toggle("stale", n>0);
+  const sn=$("staleNote");
+  if(n){ sn.textContent="⚠ "+n+" price"+(n>1?"s":"")+" haven't updated in "+ago(worst)+". The free price source may be down, so the numbers shown could be old."; sn.className="stalenote show"; }
+  else { sn.textContent=""; sn.className="stalenote"; }
+}
+
+/* ---------- Countdowns ---------- */
+const addMonths = (d,n)=>{ const x=new Date(d), day=x.getDate(); x.setDate(1); x.setMonth(x.getMonth()+n); x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate())); return x; };
+const addDays = (d,n)=>{ const x=new Date(d); x.setDate(x.getDate()+n); return x; };
+function cdParts(from,to){                                   // calendar-correct months and days, then hours / minutes / seconds
+  let m=(to.getFullYear()-from.getFullYear())*12+(to.getMonth()-from.getMonth());
+  if(addMonths(from,m)>to) m--; if(m<0) m=0;
+  const cur=addMonths(from,m); let d=0; while(d<366 && addDays(cur,d+1)<=to) d++;
+  let rem=to-addDays(cur,d); const h=Math.floor(rem/36e5); rem-=h*36e5; const mi=Math.floor(rem/6e4); rem-=mi*6e4;
+  return {mo:m, d, h, mi, s:Math.floor(rem/1e3)};
+}
+function cdFmt(p){ const o=[]; let on=false; [["mo",p.mo],["d",p.d],["h",p.h],["m",p.mi],["s",p.s]].forEach(([u,v])=>{ if(v||on||u==="s"){ on=true; o.push(v+u); } }); return o.join(" "); }
+function cdAgo(from,to){ const p=cdParts(from,to); return p.mo?p.mo+"mo ago":p.d?p.d+"d ago":p.h?p.h+"h ago":p.mi?p.mi+"m ago":"just now"; }
+function cdState(c,now){ const t=new Date(c.t); if(t>now) return "up"; return (c.allDay && t.toDateString()===now.toDateString()) ? "today" : "over"; }
+function cdWhen(c){ const t=new Date(c.t), d=t.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric",year:"numeric"}); return c.allDay ? d : d+" · "+t.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}); }
+function renderCds(){
+  const box=$("cdList"); box.innerHTML=""; const now=new Date();
+  if(!S.countdowns.length){ box.innerHTML='<div class="note" style="margin-top:8px">No countdowns yet.</div>'; return; }
+  const up=[], over=[]; S.countdowns.forEach(c=>(cdState(c,now)==="over"?over:up).push(c));
+  up.sort((a,b)=>a.t-b.t); over.sort((a,b)=>b.t-a.t);
+  [...up,...over].forEach(c=>{
+    const st=cdState(c,now), row=document.createElement("div"); row.className="cd"+(st==="up"?"":" "+st); row.dataset.id=c.id; row.dataset.st=st;
+    const nm=document.createElement("div"); nm.className="cdn"; nm.textContent=c.n;
+    const w=document.createElement("div"); w.className="cdw"; w.textContent=cdWhen(c); nm.append(w);
+    const tm=document.createElement("div"); tm.className="cdt";
+    const del=document.createElement("button"); del.className="del"; del.textContent="\u00d7"; del.title="Delete"; del.setAttribute("aria-label","Delete countdown");
+    del.onclick=()=>{ const idx=S.countdowns.indexOf(c); if(idx<0) return; S.countdowns.splice(idx,1); save(); renderCds(); toast("Countdown deleted",()=>{ S.countdowns.splice(Math.min(idx,S.countdowns.length),0,c); save(); renderCds(); }); };
+    row.append(nm,tm,del); box.append(row);
+  });
+  cdTick();
+}
+function cdTick(){
+  const rows=document.querySelectorAll("#cdList .cd"); if(!rows.length) return; const now=new Date(); let flip=false;
+  rows.forEach(r=>{
+    const c=S.countdowns.find(x=>String(x.id)===r.dataset.id); if(!c) return;
+    const st=cdState(c,now); if(st!==r.dataset.st){ flip=true; return; }
+    const txt = st==="up" ? cdFmt(cdParts(now,new Date(c.t))) : st==="today" ? "Today" : "ended "+cdAgo(new Date(c.t),now);
+    const el=r.querySelector(".cdt"); if(el.textContent!==txt) el.textContent=txt;
+  });
+  if(flip) renderCds();
+}
+function addCd(){
+  const nm=$("cdName"), dt=$("cdDate"), tm=$("cdTime"), n=nm.value.trim();
+  if(!n){ nm.focus(); return; }
+  if(!dt.value){ dt.focus(); try{ dt.showPicker && dt.showPicker(); }catch(e){} return; }
+  if(S.countdowns.length>=40){ alert("That's the maximum of 40 countdowns. Delete one first."); return; }
+  const [y,m,d]=dt.value.split("-").map(Number), [hh,mm]=tm.value?tm.value.split(":").map(Number):[0,0];
+  S.countdowns.push({id:Date.now()*1000+Math.floor(Math.random()*1000), n, t:new Date(y,m-1,d,hh,mm,0,0).getTime(), allDay:!tm.value});
+  nm.value=""; dt.value=""; tm.value=""; save(); renderCds();
+}
+$("cdAdd").onclick = addCd;
+$("cdName").onkeydown = e=>{ if(e.key==="Enter" && !e.isComposing){ e.preventDefault(); addCd(); } };
+
+/* ---------- Backup reminder ---------- */
+const BK_DAYS = 30;
+function bkAgeDays(){ const ref=S.lastBackup||S.born||0; return ref ? (Date.now()-ref)/864e5 : 0; }
+function bkCheck(){
+  const bar=$("bkBar"); if(!bar) return;
+  let snooze=0; try{ snooze=+localStorage.getItem("dashbksnooze")||0; }catch(e){}
+  const has = S.notes.length||S.todos.length||S.countdowns.length||S.links.length>2, age=bkAgeDays();
+  const due = !!has && age>=BK_DAYS && Date.now()>snooze;
+  bar.hidden = !due;
+  if(due) $("bkTxt").textContent = S.lastBackup ? "Last backup: "+Math.floor(age)+" days ago." : "No backup yet. This dashboard is "+Math.floor(age)+" days old.";
+}
+$("bkLater").onclick = ()=>{ try{ localStorage.setItem("dashbksnooze", String(Date.now()+7*864e5)); }catch(e){} bkCheck(); };
+$("bkNow").onclick = ()=>doBackup();
+setInterval(()=>{ try{ bkCheck(); }catch(e){} }, 3600000);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ try{ bkCheck(); }catch(e){} } });
 
 /* ---------- Quick links (add as many as you like) ---------- */
 let linkEditing = false;
@@ -725,6 +931,7 @@ function renderWTabs(){
   });
 }
 let wSel = -1;                                                     // which day's hourly grid is open (-1 = closed)
+const sunT = t=>{ const h=+t.slice(11,13); return (h%12||12)+":"+t.slice(14,16)+(h<12?"a":"p"); };
 const hourLbl = t=>{ const h=+t.slice(11,13); return (h%12||12)+(h<12?"a":"p"); };
 function wxHtml(data, sel){
   const cu=data.current, d=data.daily, hr=data.hourly, [desc,ico]=wx(cu.weather_code, isNight(cu.is_day, cu.time));
@@ -732,6 +939,8 @@ function wxHtml(data, sel){
     const dn = new Date(t+"T12:00").toLocaleDateString([], {weekday:"short"}), pr = d.precipitation_probability_max[i]??0;
     return `<div class="day${i===sel?" sel":""}" data-i="${i}" role="button" tabindex="0" aria-pressed="${i===sel}" title="Show this day hour by hour"><div class="d">${i===0?"Today":dn}${pr>=30?`<span class="pr"> ${pr}%</span>`:""}</div><div class="i">${wx(d.weather_code[i])[1]}</div><div>${Math.round(d.temperature_2m_max[i])}°<span class="d">/${Math.round(d.temperature_2m_min[i])}°</span></div></div>`;
   }).join("");
+  const si = (sel>=0 && sel<d.time.length) ? sel : 0, sr = d.sunrise && d.sunrise[si], ss = d.sunset && d.sunset[si];
+  const sun = (sr && ss) ? `<div class="wx-meta">🌅 ${sunT(sr)} · 🌇 ${sunT(ss)}${si>0?" · "+new Date(d.time[si]+"T12:00").toLocaleDateString([], {weekday:"short"}):""}</div>` : "";
   let hours = "";
   if(sel>=0 && sel<d.time.length && hr && hr.time){
     const date=d.time[sel], nowH=(cu.time||"").slice(0,13), cells=[];
@@ -742,7 +951,7 @@ function wxHtml(data, sel){
     });
     hours = `<div class="hours" id="hours">${cells.join("")}</div>`;
   }
-  return `<div class="wx-now"><div class="wx-ico">${ico}</div><div class="wx-big">${Math.round(cu.temperature_2m)}°F</div><div class="wx-txt"><div class="wx-desc">${desc}</div><div class="wx-meta">feels ${Math.round(cu.apparent_temperature)}° · wind ${Math.round(cu.wind_speed_10m)} mph</div></div></div><div class="days">${days}</div>${hours}`;
+  return `<div class="wx-now"><div class="wx-ico">${ico}</div><div class="wx-big">${Math.round(cu.temperature_2m)}°F</div><div class="wx-txt"><div class="wx-desc">${desc}</div><div class="wx-meta">feels ${Math.round(cu.apparent_temperature)}° · wind ${Math.round(cu.wind_speed_10m)} mph</div>${sun}</div></div><div class="days">${days}</div>${hours}`;
 }
 function wxShow(data){ $("wx").innerHTML = wxHtml(data, wSel); }
 function wxToggle(i){
@@ -756,7 +965,7 @@ async function loadWeather(force){
   if(!force && hit && Date.now()-hit.t<10*60*1000){ wxShow(hit.data); return; }
   if(hit) wxShow(hit.data); else el.textContent="Loading…";            // show the last result instantly while refreshing
   try{
-    const u = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&hourly=temperature_2m,weather_code,precipitation_probability,is_day&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=5`;
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&hourly=temperature_2m,weather_code,precipitation_probability,is_day&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=5`;
     const w = await (await fetch(u)).json();
     if(tok!==wTok) return;                                                  // a newer tab click superseded this one
     WCACHE[key]={t:Date.now(), data:w}; wxShow(w);
@@ -867,7 +1076,7 @@ $("clearDone").onclick = ()=>{
 window.addEventListener("hashchange", ()=>{ if(/cfg=/.test(location.hash)) location.reload(); });
 
 /* ---------- Collapsible sections ---------- */
-const SECS = ["markets","links","weather","notes","tasks"];
+const SECS = ["markets","links","countdowns","weather","notes","tasks"];
 function applyCollapse(){
   document.querySelectorAll(".card[data-sec]").forEach(c=>{
     const k=c.dataset.sec, off=!!S.collapsed[k];
@@ -990,22 +1199,26 @@ sortable($("todoList"), {item:".ti", handle:".grip", apply:o=>{ S.todos=reorder(
 
 /* ---------- Backup (export / import a file) ---------- */
 function bkMsg(t,bad){ const m=$("bkMsg"); m.textContent=t; m.className="drvs"+(bad?" bad":" ok"); }
-$("bkExport").onclick = ()=>{
+function bkInfo(){ bkMsg("Last backup: "+(S.lastBackup ? new Date(S.lastBackup).toLocaleDateString([], {month:"short",day:"numeric",year:"numeric"}) : "never")+". Saves your notes, checklist, links, tickers and countdowns to a file."); }
+function doBackup(){
+  S.lastBackup = Date.now(); save();
   const o = JSON.parse(payload()); o._app="my-dashboard-backup"; o._saved=new Date().toISOString();
   const a=document.createElement("a"), d=new Date(), z=n=>String(n).padStart(2,"0");
   a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:"application/json"}));
   a.download="dashboard-backup-"+d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+".json";
   document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),8000);
-  bkMsg("Backup saved: "+S.notes.length+" notes, "+S.todos.length+" checklist items, "+S.links.length+" links, "+S.tiles.length+" tickers.");
-};
+  try{ bkCheck(); }catch(e){}
+  bkMsg("Backup saved today: "+S.notes.length+" notes, "+S.todos.length+" checklist items, "+S.links.length+" links, "+S.tiles.length+" tickers, "+S.countdowns.length+" countdowns.");
+}
+$("bkExport").onclick = doBackup;
 $("bkImport").onclick = ()=> $("bkFile").click();
 $("bkFile").onchange = async ()=>{
   const f=$("bkFile").files[0]; $("bkFile").value=""; if(!f) return;
   let r; try{ r=JSON.parse(await f.text()); }catch(e){ r=null; }
   const arr=k=>Array.isArray(r&&r[k]);
   if(!r || typeof r!=="object" || !(arr("notes")||arr("todos")||arr("links")||arr("tiles"))){ bkMsg("That file isn't a dashboard backup.",1); return; }
-  const n=arr("notes")?r.notes.length:0, t=arr("todos")?r.todos.length:0, l=arr("links")?r.links.length:0, k=arr("tiles")?r.tiles.length:0;
-  if(!confirm("Replace this dashboard with the backup?\n\n"+n+" notes, "+t+" checklist items, "+l+" links, "+k+" tickers.\n\nThis replaces what is here now, and your Drive copy too if sync is on.")) return;
+  const n=arr("notes")?r.notes.length:0, t=arr("todos")?r.todos.length:0, l=arr("links")?r.links.length:0, k=arr("tiles")?r.tiles.length:0, cdn=arr("countdowns")?r.countdowns.length:0;
+  if(!confirm("Replace this dashboard with the backup?\n\n"+n+" notes, "+t+" checklist items, "+l+" links, "+k+" tickers, "+cdn+" countdowns.\n\nThis replaces what is here now, and your Drive copy too if sync is on.")) return;
   adoptState(r); save(); bkMsg("Backup restored.");
 };
 
@@ -1090,8 +1303,9 @@ function adoptState(r){
   S.todos = Array.isArray(S.todos) ? S.todos.filter(t=>t&&str(t.text)).map((t,i)=>({id:t.id||Date.now()+i, text:t.text, done:!!t.done})) : [];
   S.links = Array.isArray(S.links) ? S.links.filter(l=>l&&str(l.n)&&str(l.u)).map(l=>({...l})) : oldLinks;
   fixCities();
+  S.countdowns = Array.isArray(S.countdowns) ? S.countdowns.filter(c=>c&&str(c.n)&&isFinite(c.t)).map((c,i)=>({id:c.id||Date.now()+i, n:c.n, t:+c.t, allDay:!!c.allDay})) : [];
   save(true);
-  renderLinks(); renderNotes(); renderTodos(); renderTiles();
+  renderLinks(); renderNotes(); renderTodos(); renderTiles(); renderCds(); try{ bkCheck(); }catch(e){}
   if(JSON.stringify(S.tiles)!==oldTiles) loadPrices();
   if(JSON.stringify(S.cities)!==oldCities){ renderWTabs(); loadWeather(true); }
 }
@@ -1149,7 +1363,7 @@ function drvUi(){
   $("drvNow").hidden = !on; $("drvOff").hidden = !on; $("drvConnect").textContent = on ? "Reconnect" : "Connect";
 }
 function drvOpen(){
-  $("drvCid").value = cid(); $("drvOrigin").textContent = location.origin; drvUi();
+  $("drvCid").value = cid(); $("drvOrigin").textContent = location.origin; drvUi(); bkInfo();
   $("drvWrap").hidden = false; loadGis().catch(()=>{});
 }
 $("driveBtn").onclick = drvOpen;
@@ -1183,7 +1397,7 @@ if(wantDrive()){ DRV.st="auth"; loadGis().catch(()=>{}); }
 drvUi();
 
 /* go */
-mktTick(); applyCollapse(); renderLinks(); renderTiles(); renderNotes(); renderTodos(); renderWTabs(); loadWeather();
+mktTick(); applyCollapse(); renderLinks(); renderTiles(); renderNotes(); renderTodos(); renderCds(); bkCheck(); renderWTabs(); loadWeather();
 cryptoTick().then(fastLoop); setInterval(()=>{ if(!document.hidden) cryptoTick(); }, CRYPTO_MS);
 setInterval(()=>loadWeather(true), 15*60*1000);
 </script>
