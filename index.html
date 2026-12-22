@@ -257,7 +257,7 @@
   @media (pointer:coarse){.grip{width:40px;height:46px}.ti .grip{height:46px}.grip::before{height:20px}}
   .tiles.editing a.tile,.links.editing a.bigbtn{touch-action:none}
   .bigbtn .grip{display:none;height:auto;min-height:0;align-self:stretch;margin:-2px 0 -2px -6px;width:38px}
-  @media (pointer:coarse){.bigbtn .grip{display:grid}}
+  @media (pointer:coarse){.links.editing .bigbtn .grip{display:grid}}
   html,body{overscroll-behavior-y:none}
   .wtabs{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:6px}
   .wtabs[hidden]{display:none}
@@ -322,6 +322,12 @@
   .cd.over .cdt{color:var(--dim);font-weight:400;font-size:12.5px} .cd.today .cdt{color:var(--up)} .cd.over .cdn{color:var(--dim)}
   .cd .del{flex:none;border:none;background:none;color:var(--dim);font-size:20px;line-height:1;width:34px;min-height:34px;padding:0} .cd .del:hover{color:var(--down)}
   .drvh{font-size:12.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--dim);margin:4px 0 6px}
+  /* quick links: two columns (single column while editing so the edit buttons fit) */
+  .links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .links.editing{grid-template-columns:1fr}
+  .links .addlink,.links>.note{grid-column:1/-1}
+  .bigbtn{min-width:0} .bigbtn .bt{min-width:0;flex:1}
+  @media(max-width:600px){.links:not(.editing) .arrow{display:none}.links:not(.editing) .bigbtn{padding-left:8px;padding-right:8px;gap:8px}}
 </style>
 </head>
 <body>
@@ -909,7 +915,7 @@ function renderLinks(){
     const a = document.createElement("a");
     if(S.links.length>1) a.dataset.g=1;
     a.className="bigbtn"; a.href=l.u; a.target="_blank"; a.rel="noopener"; a.draggable=false; a.dataset.i=i; a.title=l.sub||host(l.u);
-    a.innerHTML = (S.links.length>1?'<span class="grip" title="Drag to reorder"></span>':"")+linkIcon(l)+`<span class="bt"><b>${esc(l.n)}</b><span>${esc(l.sub||host(l.u))}</span></span><span class="arrow">&#8599;</span>`+
+    a.title = l.n; a.innerHTML = (S.links.length>1?'<span class="grip" title="Drag to reorder"></span>':"")+linkIcon(l)+`<span class="bt"><b>${esc(l.n)}</b><span>${esc(l.sub||host(l.u))}</span></span><span class="arrow">&#8599;</span>`+
       `<span class="ed2"><button data-a="l" title="Move up">&#8593;</button><button data-a="e" title="Edit">&#9998;</button><button data-a="x" title="Remove">&times;</button><button data-a="r" title="Move down">&#8595;</button></span>`;
     a.onclick = e=>{ if(linkEditing || (e.target.closest && e.target.closest(".grip"))) e.preventDefault(); };
     a.querySelectorAll(".ed2 button").forEach(b=> b.onclick = e=>{
