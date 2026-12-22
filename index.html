@@ -245,6 +245,16 @@
   .drvl input{display:block;width:100%;margin-top:4px;font:inherit;font-size:13px;padding:7px 9px;min-height:36px}
   .drvb{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
   .drvd{font-size:13px;color:var(--dim)} .drvd summary{cursor:pointer;color:var(--text)} .drvd ol{padding-left:20px;margin:8px 0} .drvd li{margin:5px 0} .drvd b{color:var(--text);font-weight:600}
+  .grip{flex:none;width:24px;align-self:flex-start;height:34px;display:grid;place-items:center;cursor:grab;touch-action:none;color:var(--dim);opacity:.7;-webkit-user-select:none;user-select:none}
+  .grip::before{content:"";width:8px;height:18px;background:radial-gradient(circle at 2px 3px,currentColor 1.2px,transparent 1.6px) 0 0/8px 6px,radial-gradient(circle at 6px 3px,currentColor 1.2px,transparent 1.6px) 0 0/8px 6px}
+  .grip:hover{color:var(--accent);opacity:1}
+  .ti .grip{align-self:center}
+  a.tile,a.bigbtn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .sort-src{opacity:.28;outline:1px dashed var(--accent);outline-offset:-1px}
+  .sort-clone{position:fixed;z-index:100;pointer-events:none;margin:0;opacity:.97;transform:scale(1.025);box-shadow:0 10px 28px rgba(0,0,0,.55),0 0 0 1px var(--accent),0 0 18px rgba(0,229,255,.35)}
+  .ni.sort-clone,.ti.sort-clone{background:var(--card);border-radius:6px;padding-left:6px;padding-right:6px}
+  body.sorting,body.sorting *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important}
+  .drvh{font-size:12.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--dim);margin:4px 0 6px}
 </style>
 </head>
 <body>
@@ -304,16 +314,19 @@
 </div>
 <div class="drvwrap" id="drvWrap" hidden>
   <div class="drv card" role="dialog" aria-label="Drive sync">
-    <h2><span>Drive sync</span><span class="acts"><button id="drvClose" class="small">Close</button></span></h2>
+    <h2><span>Sync &amp; backup</span><span class="acts"><button id="drvClose" class="small">Close</button></span></h2>
     <div id="drvStatus" class="drvs"></div>
     <label class="drvl">Google client ID<input id="drvCid" type="text" placeholder="1234-abcd.apps.googleusercontent.com" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <div class="drvb"><button id="drvConnect">Connect</button><button id="drvNow" class="small">Sync now</button><button id="drvOff" class="small">Disconnect</button></div>
+    <div class="drvh">Backup</div>
+    <div class="drvb"><button id="bkExport" class="small">Export backup</button><button id="bkImport" class="small">Import backup</button><input id="bkFile" type="file" accept=".json,application/json" hidden></div>
+    <div class="drvs" id="bkMsg">Saves your notes, checklist, links and tickers to a file you can keep.</div>
     <details class="drvd"><summary>One-time setup</summary>
       <ol>
         <li>Go to <b>console.cloud.google.com</b> and create a project (any name).</li>
         <li><b>APIs &amp; Services &rarr; Library</b>: search for <b>Google Drive API</b> and click Enable.</li>
         <li><b>OAuth consent screen</b> (also called Google Auth Platform): choose External, give it any app name, use your email, and add your own Google account as a test user. Optional: click <b>Publish app</b> so it never asks you to re-approve.</li>
-        <li><b>Credentials &rarr; Create credentials &rarr; OAuth client ID &rarr; Web application</b>. Under <b>Authorized JavaScript origins</b> add <b id="drvOrigin"></b>, and under <b>Authorized redirect URIs</b> add <b id="drvRedir"></b> (needed on Android), then Create, and copy the Client ID.</li>
+        <li><b>Credentials &rarr; Create credentials &rarr; OAuth client ID &rarr; Web application</b>. Under <b>Authorized JavaScript origins</b> add <b id="drvOrigin"></b> then Create, and copy the Client ID.</li>
         <li>Paste the Client ID above and tap Connect. On your other device, open the page, paste the same ID and tap Connect.</li>
       </ol>
       <p>Only a small hidden file for this app is stored in your Drive. The page cannot see anything else there.</p>
@@ -323,6 +336,7 @@
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undoBtn">Undo</button></div>
 
 <script>
+var SORTING = false;
 const DEF = {
   listUrl: "https://x.com/i/lists/1829924883125485684",
   tvUrl: "https://www.tradingview.com/watchlists/172818253/",
@@ -471,12 +485,13 @@ function fmtP(n){
 }
 const yurl = sym => "https://finance.yahoo.com/quote/"+encodeURIComponent(sym);
 function renderTiles(){
+  if(SORTING) return;
   const box = $("tiles"); box.innerHTML="";
   box.classList.toggle("editing", editing);
   S.tiles.forEach((t,i)=>{
     const d = P[t.l.toLowerCase()] || {};
     const a = document.createElement("a");
-    a.className="tile"; a.href=yurl(t.s); a.target="_blank"; a.rel="noopener";
+    a.className="tile"; a.href=yurl(t.s); a.target="_blank"; a.rel="noopener"; a.draggable=false; a.dataset.i=i;
     const up = d.c>0, down = d.c<0;
     if(up) a.classList.add("tu"); else if(down) a.classList.add("td");
     const ch = d.c==null ? "" : (d.c>0?"+":"")+d.c.toFixed(2)+"%";
@@ -612,7 +627,7 @@ function renderLinks(){
   if(!S.links.length) box.insertAdjacentHTML("beforeend",'<div class="note" style="margin:0">No links yet. Tap Edit, then + Add link.</div>');
   S.links.forEach((l,i)=>{
     const a = document.createElement("a");
-    a.className="bigbtn"; a.href=l.u; a.target="_blank"; a.rel="noopener"; a.title=l.sub||host(l.u);
+    a.className="bigbtn"; a.href=l.u; a.target="_blank"; a.rel="noopener"; a.draggable=false; a.dataset.i=i; a.title=l.sub||host(l.u);
     a.innerHTML = linkIcon(l)+`<span class="bt"><b>${esc(l.n)}</b><span>${esc(l.sub||host(l.u))}</span></span><span class="arrow">&#8599;</span>`+
       `<span class="ed2"><button data-a="l" title="Move up">&#8593;</button><button data-a="e" title="Edit">&#9998;</button><button data-a="x" title="Remove">&times;</button><button data-a="r" title="Move down">&#8595;</button></span>`;
     a.onclick = e=>{ if(linkEditing) e.preventDefault(); };
@@ -683,12 +698,13 @@ $("cityBtn").onclick = ()=>{
 /* ---------- Notes ---------- */
 let undo = null, undoTimer = null;
 function toast(msg, fn){ undo = fn||null; $("toastMsg").textContent = msg; $("toast").classList.add("on"); clearTimeout(undoTimer); undoTimer = setTimeout(()=>{ $("toast").classList.remove("on"); undo=null; }, 6000); }
+function gripEl(){ const g=document.createElement("div"); g.className="grip"; g.title="Drag to reorder"; g.setAttribute("role","button"); g.setAttribute("aria-label","Drag to reorder"); return g; }
 function renderNotes(){
   const box = $("noteList"); box.innerHTML="";
   $("noteCount").textContent = S.notes.length ? "("+S.notes.length+")" : "";
   if(!S.notes.length){ box.innerHTML = '<div class="note" style="margin-top:6px">No notes yet.</div>'; return; }
-  S.notes.forEach(n=>{
-    const row = document.createElement("div"); row.className="ni";
+  S.notes.forEach((n,ix)=>{
+    const row = document.createElement("div"); row.className="ni"; row.dataset.i=ix;
     const body = document.createElement("div"); body.className="body";
     const t = document.createElement("div"); t.className="nt";
     try{ t.contentEditable="plaintext-only"; }catch(e){}
@@ -714,6 +730,7 @@ function renderNotes(){
       const idx = S.notes.indexOf(n); if(idx<0) return;
       S.notes.splice(idx,1); save(); renderNotes(); toast("Note deleted", ()=>{ S.notes.splice(Math.min(idx,S.notes.length),0,n); save(); renderNotes(); });
     };
+    if(S.notes.length>1) row.append(gripEl());
     row.append(body,d); box.append(row);
   });
 }
@@ -733,8 +750,8 @@ function renderTodos(){
   $("todoCount").textContent = S.todos.length ? "("+done+"/"+S.todos.length+")" : "";
   $("clearDone").hidden = !done;
   if(!S.todos.length){ box.innerHTML = '<div class="note" style="margin-top:8px">Nothing on the list.</div>'; return; }
-  S.todos.forEach(t=>{
-    const row = document.createElement("div"); row.className = "ti"+(t.done?" done":"");
+  S.todos.forEach((t,ix)=>{
+    const row = document.createElement("div"); row.className = "ti"+(t.done?" done":""); row.dataset.i = ix;
     const lab = document.createElement("label"); lab.className = "cb";
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!t.done; cb.setAttribute("aria-label","Done");
     cb.onchange = ()=>{ t.done = cb.checked; save(); renderTodos(); };
@@ -755,6 +772,7 @@ function renderTodos(){
       S.todos.splice(idx,1); save(); renderTodos();
       toast("Item deleted", ()=>{ S.todos.splice(Math.min(idx,S.todos.length),0,t); save(); renderTodos(); });
     };
+    if(S.todos.length>1) row.append(gripEl());
     row.append(lab,tx,del); box.append(row);
   });
 }
@@ -795,6 +813,120 @@ document.addEventListener("keydown", e=>{
   if(e.key==="Escape" && !(e.target.closest && e.target.closest("textarea,input,[contenteditable]")) && !SECS.every(k=>S.collapsed[k])){ SECS.forEach(k=>S.collapsed[k]=true); save(true); applyCollapse(); }
 });
 
+/* ---------- Drag to reorder (mouse: click and drag; touch: press and hold, or use the grip) ---------- */
+function sortable(box, o){
+  let st = null;
+  const items = ()=> [...box.children].filter(c=>c.matches(o.item));
+  function begin(){
+    const it=st.it, r=it.getBoundingClientRect();
+    st.started=true; SORTING=true; st.origNext=it.nextElementSibling;
+    st.dx=st.x-r.left; st.dy=st.y-r.top;
+    const c=it.cloneNode(true); c.classList.add("sort-clone"); c.removeAttribute("data-i");
+    c.style.left=r.left+"px"; c.style.top=r.top+"px"; c.style.width=r.width+"px"; c.style.height=r.height+"px";
+    document.body.append(c); st.clone=c;
+    it.classList.add("sort-src"); document.body.classList.add("sorting");
+    if(st.type!=="mouse" && navigator.vibrate){ try{ navigator.vibrate(12); }catch(e){} }
+    loop();
+  }
+  function place(){
+    const it=st.it, x=st.x, y=st.y, ir=it.getBoundingClientRect();
+    if(x>=ir.left&&x<=ir.right&&y>=ir.top&&y<=ir.bottom) return;          // still over its own slot
+    let hit=null, best=1e12;
+    for(const s of items()){
+      if(s===it) continue;
+      const r=s.getBoundingClientRect();
+      if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){ hit=s; break; }
+      const dx=x-(r.left+r.width/2), dy=y-(r.top+r.height/2), d=dx*dx+dy*dy;
+      if(d<best){ best=d; hit=s; }
+    }
+    if(!hit) return;
+    const r=hit.getBoundingClientRect();
+    const before = o.grid ? (y<r.top ? true : y>r.bottom ? false : x<r.left+r.width/2) : (y<r.top+r.height/2);
+    const ref = before ? hit : hit.nextElementSibling;
+    if(ref===it || it.nextElementSibling===ref) return;
+    box.insertBefore(it, ref);
+  }
+  function loop(){
+    if(!st||!st.started) return;
+    const m=70; let v=0;
+    if(st.y<m) v=-Math.ceil((m-st.y)/5); else if(st.y>innerHeight-m) v=Math.ceil((st.y-(innerHeight-m))/5);
+    if(v){ scrollBy(0,v); place(); }
+    st.raf=requestAnimationFrame(loop);
+  }
+  function unhook(){
+    document.removeEventListener("pointermove",move); document.removeEventListener("pointerup",up);
+    document.removeEventListener("pointercancel",cancel); document.removeEventListener("touchmove",tm,{passive:false}); document.removeEventListener("keydown",key);
+  }
+  function finish(commit){
+    const s=st; st=null; if(!s) return;
+    clearTimeout(s.timer); cancelAnimationFrame(s.raf); unhook();
+    if(!s.started) return;
+    s.clone.remove(); s.it.classList.remove("sort-src"); document.body.classList.remove("sorting");
+    // the click that follows a drag must not open the link: swallow exactly one click, and only right after release
+    const arm=()=>{ const sup=ev=>{ ev.preventDefault(); ev.stopPropagation(); rm(); }, rm=()=>document.removeEventListener("click",sup,true);
+      document.addEventListener("click",sup,true); setTimeout(rm,150); };
+    if(commit) arm(); else document.addEventListener("pointerup",arm,{once:true});
+    if(!commit){ box.insertBefore(s.it,s.origNext); SORTING=false; return; }
+    const order=items().map(c=>+c.dataset.i);
+    SORTING=false;
+    if(order.some((v,i)=>v!==i)) o.apply(order);
+  }
+  function move(e){
+    if(!st||e.pointerId!==st.id) return;
+    st.x=e.clientX; st.y=e.clientY;
+    if(!st.started){
+      const dist=Math.hypot(st.x-st.x0, st.y-st.y0);
+      if(o.handle||st.type==="mouse"){ if(dist>4) begin(); }
+      else if(dist>10){ finish(false); }                                    // finger moved before the hold finished: it's a scroll
+      return;
+    }
+    st.clone.style.left=(st.x-st.dx)+"px"; st.clone.style.top=(st.y-st.dy)+"px";
+    place();
+  }
+  function up(e){ if(st&&e.pointerId===st.id) finish(true); }
+  function cancel(e){ if(st&&e.pointerId===st.id) finish(false); }
+  function tm(e){ if(st&&st.started&&e.cancelable) e.preventDefault(); }
+  function key(e){ if(e.key==="Escape") finish(false); }
+  box.addEventListener("pointerdown", e=>{
+    if(st || !e.isPrimary || (e.pointerType==="mouse" && e.button!==0)) return;
+    const it=e.target.closest(o.item); if(!it || it.parentNode!==box) return;
+    if(o.handle){ if(!e.target.closest(o.handle)) return; }
+    else if(e.target.closest("button,input,textarea,select,[contenteditable]")) return;
+    st={it,id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,type:e.pointerType,started:false,timer:0,raf:0};
+    if(!o.handle && e.pointerType!=="mouse") st.timer=setTimeout(()=>{ if(st && !st.started) begin(); }, 380);
+    document.addEventListener("pointermove",move); document.addEventListener("pointerup",up);
+    document.addEventListener("pointercancel",cancel); document.addEventListener("touchmove",tm,{passive:false}); document.addEventListener("keydown",key);
+  });
+  box.addEventListener("contextmenu", e=>{ if(st && st.type!=="mouse") e.preventDefault(); });
+  box.addEventListener("dragstart", e=>e.preventDefault());
+}
+const reorder = (arr,order)=> order.map(i=>arr[i]);
+sortable($("tiles"),    {item:"a.tile",   grid:true, apply:o=>{ S.tiles=reorder(S.tiles,o); save(); renderTiles(); }});
+sortable($("links"),    {item:"a.bigbtn",            apply:o=>{ S.links=reorder(S.links,o); save(); renderLinks(); }});
+sortable($("noteList"), {item:".ni", handle:".grip", apply:o=>{ S.notes=reorder(S.notes,o); save(); renderNotes(); }});
+sortable($("todoList"), {item:".ti", handle:".grip", apply:o=>{ S.todos=reorder(S.todos,o); save(); renderTodos(); }});
+
+/* ---------- Backup (export / import a file) ---------- */
+function bkMsg(t,bad){ const m=$("bkMsg"); m.textContent=t; m.className="drvs"+(bad?" bad":" ok"); }
+$("bkExport").onclick = ()=>{
+  const o = JSON.parse(payload()); o._app="my-dashboard-backup"; o._saved=new Date().toISOString();
+  const a=document.createElement("a"), d=new Date(), z=n=>String(n).padStart(2,"0");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:"application/json"}));
+  a.download="dashboard-backup-"+d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+".json";
+  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),8000);
+  bkMsg("Backup saved: "+S.notes.length+" notes, "+S.todos.length+" checklist items, "+S.links.length+" links, "+S.tiles.length+" tickers.");
+};
+$("bkImport").onclick = ()=> $("bkFile").click();
+$("bkFile").onchange = async ()=>{
+  const f=$("bkFile").files[0]; $("bkFile").value=""; if(!f) return;
+  let r; try{ r=JSON.parse(await f.text()); }catch(e){ r=null; }
+  const arr=k=>Array.isArray(r&&r[k]);
+  if(!r || typeof r!=="object" || !(arr("notes")||arr("todos")||arr("links")||arr("tiles"))){ bkMsg("That file isn't a dashboard backup.",1); return; }
+  const n=arr("notes")?r.notes.length:0, t=arr("todos")?r.todos.length:0, l=arr("links")?r.links.length:0, k=arr("tiles")?r.tiles.length:0;
+  if(!confirm("Replace this dashboard with the backup?\n\n"+n+" notes, "+t+" checklist items, "+l+" links, "+k+" tickers.\n\nThis replaces what is here now, and your Drive copy too if sync is on.")) return;
+  adoptState(r); save(); bkMsg("Backup restored.");
+};
+
 /* ---------- Google Drive sync (one small file in this app's private Drive folder) ---------- */
 const GOOGLE_CLIENT_ID = "1049844591881-a9po8bc277jc3mh2ugaedqclnitb55fk.apps.googleusercontent.com";   // built in, so every browser is already set up (not a secret)
 const DRV = {tok:null, exp:0, fileId:null, st:"off", msg:"", last:0, busy:false, again:false, defer:false, tc:null, tcCid:"", pend:null, cool:0};
@@ -817,33 +949,8 @@ function loadGis(){
     document.head.append(sc);
   });
 }
-/* On Android the sign-in popup can get stuck on a blank accounts.google.com page (for example when the dashboard was opened
-   from a widget or another app), so there the whole page goes to Google and comes back with the token in the #hash. */
-const USE_REDIRECT = /Android/i.test(navigator.userAgent);
-const redirUri = ()=> location.origin + location.pathname.replace(/index\.html$/,"");
-const ssGet = k=>{ try{ return sessionStorage.getItem(k)||""; }catch(e){ return ""; } };
-const ssSet = (k,v)=>{ try{ if(v==null) sessionStorage.removeItem(k); else sessionStorage.setItem(k,v); }catch(e){} };
-function goSignIn(){
-  const st = Array.from(crypto.getRandomValues(new Uint8Array(16)), b=>b.toString(16).padStart(2,"0")).join("");
-  ssSet("dashstate", st);
-  location.assign("https://accounts.google.com/o/oauth2/v2/auth?"+new URLSearchParams({client_id:cid(), redirect_uri:redirUri(), response_type:"token", scope:"https://www.googleapis.com/auth/drive.appdata", state:st}));
-}
-function takeRedirect(){                                  // true when we just came back from Google with a token
-  const p = new URLSearchParams(location.hash.slice(1));
-  if(!p.get("state") || !(p.get("access_token") || p.get("error"))) return false;
-  const want = ssGet("dashstate"); ssSet("dashstate", null);
-  history.replaceState(null,"",location.pathname+location.search);
-  if(!want || p.get("state")!==want) return false;       // not an answer to our own request
-  if(p.get("error")){ DRV.msg = p.get("error"); return false; }
-  DRV.tok = p.get("access_token"); DRV.exp = Date.now()+(+p.get("expires_in")||3600)*1000;
-  return true;
-}
 function getToken(interactive){
   if(tokOk()) return Promise.resolve(DRV.tok);
-  if(USE_REDIRECT){
-    if(!interactive) return Promise.reject(new Error("auth"));
-    goSignIn(); return new Promise(()=>{});              // the page is leaving
-  }
   return loadGis().then(()=> new Promise((res,rej)=>{
     if(!DRV.tc || DRV.tcCid!==cid()){
       DRV.tcCid = cid();
@@ -888,18 +995,25 @@ async function drvPut(){
     DRV.fileId = (await r.json()).id;
   }
 }
-function editingNow(){ const a=document.activeElement; return !!(a && a.closest && a.closest("textarea,input,[contenteditable]")) || editing || linkEditing; }
-function applyRemote(r){
-  if(editingNow()){ DRV.defer = true; return false; }          // don't pull the rug out from under typing; retried right after
+function editingNow(){ const a=document.activeElement; return !!(a && a.closest && a.closest("textarea,input,[contenteditable]")) || editing || linkEditing || SORTING; }
+function adoptState(r){
   const keep=S.collapsed, oldLinks=S.links, oldCity=S.city, oldTiles=JSON.stringify(S.tiles);
+  r = {...r}; Object.keys(r).forEach(k=>{ if(k[0]==="_") delete r[k]; });
   S = {...DEF, ...r, collapsed:keep}; delete S.sheetUrl;
-  if(!Array.isArray(S.tiles)||!S.tiles.length||!S.tiles.every(t=>t&&t.s)) S.tiles = DEF.tiles.map(t=>({...t}));
-  if(!Array.isArray(S.notes)) S.notes=[]; if(!Array.isArray(S.todos)) S.todos=[]; if(!Array.isArray(S.links)) S.links=oldLinks;
+  const str = v=> typeof v==="string";
+  S.tiles = Array.isArray(S.tiles) ? S.tiles.filter(t=>t&&str(t.l)&&str(t.s)&&t.s) : [];
+  if(!S.tiles.length) S.tiles = DEF.tiles.map(t=>({...t}));
+  S.notes = Array.isArray(S.notes) ? S.notes.filter(n=>n&&str(n.text)).map((n,i)=>({id:n.id||Date.now()+i, t:+n.t||Date.now(), text:n.text})) : [];
+  S.todos = Array.isArray(S.todos) ? S.todos.filter(t=>t&&str(t.text)).map((t,i)=>({id:t.id||Date.now()+i, text:t.text, done:!!t.done})) : [];
+  S.links = Array.isArray(S.links) ? S.links.filter(l=>l&&str(l.n)&&str(l.u)).map(l=>({...l})) : oldLinks;
   save(true);
   renderLinks(); renderNotes(); renderTodos(); renderTiles();
   if(JSON.stringify(S.tiles)!==oldTiles) loadPrices();
   if(S.city!==oldCity) loadWeather();
-  return true;
+}
+function applyRemote(r){
+  if(editingNow()){ DRV.defer = true; return false; }          // don't pull the rug out from under typing; retried right after
+  adoptState(r); return true;
 }
 async function drvSync(interactive){
   if(!cid()) return;
@@ -944,7 +1058,7 @@ function drvUi(){
   else if(!on) t="Not connected.";
   else if(st==="sync") t="Syncing\u2026";
   else if(st==="ok"){ t="Connected. "+(DRV.last?"Last synced "+new Date(DRV.last).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+".":"")+(DRV.msg?" "+DRV.msg:""); c+=" ok"; }
-  else if(st==="auth"){ t=(USE_REDIRECT?"Signed out. Press Sync now to sign in with Google.":"Signed out. Tap anywhere on the page to reconnect, or press the button below.")+(DRV.msg?" ("+DRV.msg+")":""); }
+  else if(st==="auth"){ t="Signed out. Tap anywhere on the page to reconnect, or press the button below."+(DRV.msg?" ("+DRV.msg+")":""); }
   else if(st==="err"){ t="Problem: "+DRV.msg+(/403/.test(DRV.msg)?" (usually means the Google Drive API isn't enabled for your project, or this page's address isn't in Authorized JavaScript origins)":""); c+=" bad"; }
   else t="Connected.";
   s.className=c; s.textContent=t;
@@ -952,7 +1066,7 @@ function drvUi(){
 }
 function drvOpen(){
   $("drvCid").value = cid(); $("drvOrigin").textContent = location.origin; drvUi();
-  $("drvRedir").textContent = redirUri(); $("drvWrap").hidden = false; if(!USE_REDIRECT) loadGis().catch(()=>{});
+  $("drvWrap").hidden = false; loadGis().catch(()=>{});
 }
 $("driveBtn").onclick = drvOpen;
 $("drvClose").onclick = ()=>{ $("drvWrap").hidden = true; };
@@ -970,7 +1084,7 @@ $("drvOff").onclick = ()=>{
 };
 /* a token lasts about an hour; the first tap after it lapses renews it (a tap is needed so the browser allows the quick sign-in popup) */
 document.addEventListener("pointerdown", e=>{
-  if(USE_REDIRECT || (e.target.closest && e.target.closest("#drvWrap"))) return;
+  if(e.target.closest && e.target.closest("#drvWrap")) return;
   if(wantDrive() && !DRV.busy && !tokOk() && Date.now()>DRV.cool){ DRV.cool=Date.now()+20000; drvSync(false); }
 }, true);
 function drvPoll(){
@@ -981,14 +1095,11 @@ setInterval(drvPoll, 45000);
 document.addEventListener("visibilitychange", drvPoll);
 window.addEventListener("online", drvPoll);
 document.addEventListener("focusout", ()=>{ if(DRV.defer) setTimeout(()=>{ if(!editingNow()){ DRV.defer=false; drvSync(false); } }, 400); });
-window.addEventListener("pageshow", e=>{ if(e.persisted && DRV.busy) location.reload(); });   // pressed Back on the Google page
-const cameBack = takeRedirect();
-if(wantDrive()){ DRV.st="auth"; if(!USE_REDIRECT) loadGis().catch(()=>{}); }
+if(wantDrive()){ DRV.st="auth"; loadGis().catch(()=>{}); }
 drvUi();
 
 /* go */
 mktTick(); applyCollapse(); renderLinks(); renderTiles(); renderNotes(); renderTodos(); loadWeather();
-if(cameBack) drvSync(false);
 cryptoTick().then(fastLoop); setInterval(()=>{ if(!document.hidden) cryptoTick(); }, CRYPTO_MS);
 setInterval(loadWeather, 15*60*1000);
 </script>
