@@ -254,6 +254,8 @@
   .sort-clone{position:fixed;z-index:100;pointer-events:none;margin:0;opacity:.97;transform:scale(1.025);box-shadow:0 10px 28px rgba(0,0,0,.55),0 0 0 1px var(--accent),0 0 18px rgba(0,229,255,.35)}
   .ni.sort-clone,.ti.sort-clone{background:var(--card);border-radius:6px;padding-left:6px;padding-right:6px}
   body.sorting,body.sorting *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important}
+  @media (pointer:coarse){.grip{width:40px;height:46px}.ti .grip{height:46px}.grip::before{height:20px}}
+  .tiles.editing a.tile,.links.editing a.bigbtn{touch-action:none}
   .drvh{font-size:12.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--dim);margin:4px 0 6px}
 </style>
 </head>
@@ -825,7 +827,7 @@ function sortable(box, o){
     c.style.left=r.left+"px"; c.style.top=r.top+"px"; c.style.width=r.width+"px"; c.style.height=r.height+"px";
     document.body.append(c); st.clone=c;
     it.classList.add("sort-src"); document.body.classList.add("sorting");
-    if(st.type!=="mouse" && navigator.vibrate){ try{ navigator.vibrate(12); }catch(e){} }
+    if(st.type!=="mouse"){ const h=document.documentElement; h.style.overflow="hidden"; h.style.overscrollBehavior="none"; if(navigator.vibrate){ try{ navigator.vibrate(12); }catch(e){} } }
     loop();
   }
   function place(){
@@ -848,9 +850,15 @@ function sortable(box, o){
   }
   function loop(){
     if(!st||!st.started) return;
-    const m=70; let v=0;
-    if(st.y<m) v=-Math.ceil((m-st.y)/5); else if(st.y>innerHeight-m) v=Math.ceil((st.y-(innerHeight-m))/5);
-    if(v){ scrollBy(0,v); place(); }
+    const Z=56, y=st.y, H=innerHeight, top=y<Z, bot=y>H-Z;
+    if(!top&&!bot){ st.zoneOK=true; st.dwell=0; }                      // armed only after the finger has been clear of the edge
+    else if(st.zoneOK){
+      const now=performance.now(); st.dwell=st.dwell||now;
+      if(now-st.dwell>250){                                            // ...and has stayed in the edge zone for a moment
+        const d=Math.min(1, top?(Z-y)/Z:(y-(H-Z))/Z);
+        scrollBy(0,(top?-1:1)*Math.ceil(2+d*d*16)); place();
+      }
+    }
     st.raf=requestAnimationFrame(loop);
   }
   function unhook(){
@@ -862,6 +870,7 @@ function sortable(box, o){
     clearTimeout(s.timer); cancelAnimationFrame(s.raf); unhook();
     if(!s.started) return;
     s.clone.remove(); s.it.classList.remove("sort-src"); document.body.classList.remove("sorting");
+    document.documentElement.style.overflow=""; document.documentElement.style.overscrollBehavior="";
     // the click that follows a drag must not open the link: swallow exactly one click, and only right after release
     const arm=()=>{ const sup=ev=>{ ev.preventDefault(); ev.stopPropagation(); rm(); }, rm=()=>document.removeEventListener("click",sup,true);
       document.addEventListener("click",sup,true); setTimeout(rm,150); };
@@ -876,8 +885,8 @@ function sortable(box, o){
     st.x=e.clientX; st.y=e.clientY;
     if(!st.started){
       const dist=Math.hypot(st.x-st.x0, st.y-st.y0);
-      if(o.handle||st.type==="mouse"){ if(dist>4) begin(); }
-      else if(dist>10){ finish(false); }                                    // finger moved before the hold finished: it's a scroll
+      if(st.instant||st.type==="mouse"){ if(dist>4) begin(); }
+      else if(dist>12){ finish(false); }                                    // finger moved before the hold finished: it's a scroll
       return;
     }
     st.clone.style.left=(st.x-st.dx)+"px"; st.clone.style.top=(st.y-st.dy)+"px";
@@ -891,9 +900,10 @@ function sortable(box, o){
     if(st || !e.isPrimary || (e.pointerType==="mouse" && e.button!==0)) return;
     const it=e.target.closest(o.item); if(!it || it.parentNode!==box) return;
     if(o.handle){ if(!e.target.closest(o.handle)) return; }
-    else if(e.target.closest("button,input,textarea,select,[contenteditable]")) return;
+    else if(e.target.closest(box.classList.contains("editing") ? "input,textarea,select,[contenteditable]" : "button,input,textarea,select,[contenteditable]")) return;   // in Edit mode a drag may start on the little buttons; a plain tap still presses them
     st={it,id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,type:e.pointerType,started:false,timer:0,raf:0};
-    if(!o.handle && e.pointerType!=="mouse") st.timer=setTimeout(()=>{ if(st && !st.started) begin(); }, 380);
+    st.instant = !!o.handle || (e.pointerType!=="mouse" && box.classList.contains("editing"));
+    if(!st.instant && e.pointerType!=="mouse") st.timer=setTimeout(()=>{ if(st && !st.started) begin(); }, 300);
     document.addEventListener("pointermove",move); document.addEventListener("pointerup",up);
     document.addEventListener("pointercancel",cancel); document.addEventListener("touchmove",tm,{passive:false}); document.addEventListener("keydown",key);
   });
