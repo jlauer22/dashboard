@@ -586,7 +586,7 @@ function renderTiles(){
   S.tiles.forEach((t,i)=>{
     const d = P[t.l.toLowerCase()] || {};
     const a = document.createElement("a");
-    a.className="tile"; a.href=yurl(t.s); a.target="_blank"; a.rel="noopener"; a.draggable=false; a.dataset.i=i; a.title="Tap for today's chart"; if(chartSym===t.s) a.classList.add("sel");
+    a.className="tile"; a.href=yurl(t.s); a.target="_blank"; a.rel="noopener"; a.draggable=false; a.dataset.i=i; a.title="Tap for the 1-month chart"; if(chartSym===t.s) a.classList.add("sel");
     const up = d.c>0, down = d.c<0;
     if(up) a.classList.add("tu"); else if(down) a.classList.add("td");
     const ch = d.c==null ? "" : (d.c>0?"+":"")+d.c.toFixed(2)+"%";
@@ -708,15 +708,16 @@ $("refreshBtn").onclick = ()=>{ delayMs = FAST_MS; cryptoTick().then(loadPrices)
 
 /* ---------- Intraday mini chart (tap a ticker) ---------- */
 const CH = {}; let chartTimer = 0, chartPts = null;
+const dm = ms => new Date(ms).toLocaleDateString([], {month:"short",day:"numeric"});
 const hm = ms => new Date(ms).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}).replace(/\s?([AP])M/i,(m,a)=>a.toLowerCase());
 async function intraday(sym){
-  const j = await getJSON("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(sym)+"?range=1d&interval=5m");
+  const j = await getJSON("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(sym)+"?range=1mo&interval=1d");
   const r = j.chart && j.chart.result && j.chart.result[0];
   if(!r || !r.timestamp || !r.indicators || !r.indicators.quote) throw new Error("no data");
   const q = r.indicators.quote[0], pts = [];
   r.timestamp.forEach((t,i)=>{ const c=q.close[i]; if(c==null) return; const o=q.open&&q.open[i]!=null?q.open[i]:c, h=q.high&&q.high[i]!=null?q.high[i]:Math.max(o,c), l=q.low&&q.low[i]!=null?q.low[i]:Math.min(o,c); pts.push([t*1000,c,o,Math.max(h,o,c),Math.min(l,o,c)]); });
   if(pts.length<2) throw new Error("no data yet");
-  return {pts, prev:(r.meta&&(r.meta.chartPreviousClose??r.meta.previousClose))};
+  return {pts, prev:null};
 }
 function chartTile(){ return S.tiles.find(t=>t.s===chartSym); }
 function chartHead(){
@@ -758,11 +759,10 @@ function chartDraw(d){
   });
   const svg=$("chSvg"); svg.setAttribute("class","");
   svg.innerHTML = (d.prev!=null && d.prev>=lo && d.prev<=hi ? `<line x1="0" x2="${W}" y1="${Y(d.prev).toFixed(1)}" y2="${Y(d.prev).toFixed(1)}" class="prev"/>` : "")+g+`<line id="chX" x1="0" x2="0" y1="0" y2="${H}" class="xh" style="display:none"/>`;
-  const day = new Date(t1).toDateString()!==new Date().toDateString() ? new Date(t0).toLocaleDateString([], {weekday:"short"})+" " : "";
-  $("chA").textContent = day+hm(t0); $("chB").textContent = hm(t1);
+  $("chA").textContent = dm(t0); $("chB").textContent = dm(t1);
   chartInfoDefault(dHi,dLo,d.prev); chartHead();
 }
-function chartInfoDefault(hi,lo,prev){ $("chInfo").textContent = "H "+fmtP(hi)+" · L "+fmtP(lo)+(prev!=null?" · prev "+fmtP(prev):""); }
+function chartInfoDefault(hi,lo){ const d=chartPts, f=d&&d.pts[0][2], l=d&&d.pts[d.pts.length-1][1], ch=(f&&l)?(l/f-1)*100:null; $("chInfo").textContent = "1 month · H "+fmtP(hi)+" · L "+fmtP(lo)+(ch!=null?" · "+(ch>0?"+":"")+ch.toFixed(2)+"%":""); }
 (function(){
   const svg=$("chSvg");
   const show = e=>{
@@ -770,9 +770,9 @@ function chartInfoDefault(hi,lo,prev){ $("chInfo").textContent = "H "+fmtP(hi)+"
     const f=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)), t0=d.pts[0][0], t1=d.pts[d.pts.length-1][0], tt=t0+f*(t1-t0);
     let best=d.pts[0]; d.pts.forEach(p=>{ if(Math.abs(p[0]-tt)<Math.abs(best[0]-tt)) best=p; });
     const stp=d.pts.length>1?(t1-t0)/(d.pts.length-1):300000, x=((best[0]-t0)+stp/2)/((t1-t0)+stp)*300, xl=$("chX"); if(xl){ xl.setAttribute("x1",x); xl.setAttribute("x2",x); xl.style.display=""; }
-    $("chInfo").textContent = "O "+fmtP(best[2])+" H "+fmtP(best[3])+" L "+fmtP(best[4])+" C "+fmtP(best[1])+" · "+hm(best[0]);
+    $("chInfo").textContent = "O "+fmtP(best[2])+" H "+fmtP(best[3])+" L "+fmtP(best[4])+" C "+fmtP(best[1])+" · "+dm(best[0]);
   };
-  const off = ()=>{ const d=chartPts; if(!d) return; const xl=$("chX"); if(xl) xl.style.display="none"; let hi=-1e18,lo=1e18; d.pts.forEach(p=>{ if(p[3]>hi) hi=p[3]; if(p[4]<lo) lo=p[4]; }); chartInfoDefault(hi,lo,d.prev); };
+  const off = ()=>{ const d=chartPts; if(!d) return; const xl=$("chX"); if(xl) xl.style.display="none"; let hi=-1e18,lo=1e18; d.pts.forEach(p=>{ if(p[3]>hi) hi=p[3]; if(p[4]<lo) lo=p[4]; }); chartInfoDefault(hi,lo); };
   svg.addEventListener("pointermove",show); svg.addEventListener("pointerdown",show); svg.addEventListener("pointerleave",off); svg.addEventListener("pointercancel",off); svg.addEventListener("pointerup",e=>{ if(e.pointerType!=="mouse") off(); });
   $("chClose").onclick = chartClose;
 })();
