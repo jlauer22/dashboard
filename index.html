@@ -259,6 +259,21 @@
   .bigbtn .grip{display:none;height:auto;min-height:0;align-self:stretch;margin:-2px 0 -2px -6px;width:38px}
   @media (pointer:coarse){.bigbtn .grip{display:grid}}
   html,body{overscroll-behavior-y:none}
+  .wtabs{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:6px}
+  .wtabs[hidden]{display:none}
+  .wtab{flex:1 1 auto;padding:1px 7px;font-size:11.5px;min-height:24px;border-radius:4px;background:var(--inset);border:1px solid var(--line);color:var(--dim);cursor:pointer;white-space:nowrap}
+  .wtab:hover{color:var(--text)}
+  .wtab.on{color:var(--accent);border-color:var(--accent);box-shadow:0 0 8px rgba(0,229,255,.25)}
+  .wx-now{gap:10px}
+  .wx-ico{font-size:28px;line-height:1}
+  .wx-big{font-size:30px}
+  .wx-txt{min-width:0;line-height:1.3}
+  .wx-desc{font-size:13px}
+  .wx-meta{font-size:12px;margin-top:1px}
+  .days{margin-top:6px;gap:4px}
+  .day{padding:3px 2px;font-size:12px;line-height:1.25}
+  .day .i{font-size:15px;line-height:1.25}
+  .day .pr{font-size:10.5px;color:var(--accent)}
   .drvh{font-size:12.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--dim);margin:4px 0 6px}
 </style>
 </head>
@@ -287,8 +302,8 @@
     </section>
 
     <section class="card" data-sec="weather">
-      <h2><button class="tg" type="button" aria-expanded="true"><span class="chev">&#9662;</span> Weather</button><span class="acts"><button id="cityBtn" class="small">change</button></span></h2>
-      <div class="cbody"><div id="wx">Loading…</div></div>
+      <h2><button class="tg" type="button" aria-expanded="true"><span class="chev">&#9662;</span> Weather</button><span class="acts"><button id="cityBtn" class="small" title="Change the selected location">Change</button></span></h2>
+      <div class="cbody"><div class="wtabs" id="wtabs"></div><div id="wx">Loading…</div></div>
     </section>
   </div>
 
@@ -346,6 +361,13 @@ const DEF = {
   listUrl: "https://x.com/i/lists/1829924883125485684",
   tvUrl: "https://www.tradingview.com/watchlists/172818253/",
   city: "Westminster, Colorado",
+  cities: [
+    {n:"Westminster",   full:"Westminster, CO",   lat:39.8367, lon:-105.0372},
+    {n:"Lone Tree",     full:"Lone Tree, CO",     lat:39.5486, lon:-104.8864},
+    {n:"Monument",      full:"Monument, CO",      lat:39.0917, lon:-104.8725},
+    {n:"Colo. Springs", full:"Colorado Springs, CO", lat:38.8339, lon:-104.8214},
+    {n:"Cañon City",    full:"Cañon City, CO",    lat:38.4410, lon:-105.2424}
+  ],
   font: "Oxanium",
   collapsed: {},
   tiles: [
@@ -384,6 +406,8 @@ if(!Array.isArray(S.links)) S.links = [
 ];
 if(!S.collapsed||typeof S.collapsed!=="object") S.collapsed = {};
 if(!Array.isArray(S.todos)) S.todos = [];
+function fixCities(){ const ok=Array.isArray(S.cities)&&S.cities.length&&S.cities.every(c=>c&&typeof c.n==="string"&&isFinite(c.lat)&&isFinite(c.lon)); if(!ok) S.cities=DEF.cities.map(c=>({...c})); }
+fixCities();
 function save(local){ if(!local) S.ts = Date.now(); try{localStorage.setItem("dash3", JSON.stringify(S));}catch(e){} if(!local){ try{ drvQueue(); }catch(e){} } }
 const $ = id => document.getElementById(id);
 const esc = s => String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -679,26 +703,38 @@ async function geocode(q){
   const pick = j.results.find(x => region && ((x.admin1||"").toLowerCase().includes(region) || (x.country_code||"").toLowerCase()===region || (x.country||"").toLowerCase().includes(region)));
   return pick || j.results.find(x=>x.country_code==="US") || j.results[0];
 }
-async function loadWeather(){
-  const el = $("wx");
-  try{
-    const g = await geocode(S.city);
-    const u = `https://api.open-meteo.com/v1/forecast?latitude=${g.latitude}&longitude=${g.longitude}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=5`;
-    const w = await (await fetch(u)).json();
-    const c = w.current, d = w.daily;
-    const [desc, ico] = wx(c.weather_code);
-    const days = d.time.map((t,i)=>{
-      const dn = new Date(t+"T12:00").toLocaleDateString([], {weekday:"short"});
-      return `<div class="day"><div class="d">${i===0?"Today":dn}</div><div class="i">${wx(d.weather_code[i])[1]}</div><div>${Math.round(d.temperature_2m_max[i])}°</div><div class="d">${Math.round(d.temperature_2m_min[i])}°</div><div class="d">${d.precipitation_probability_max[i]??0}%</div></div>`;
-    }).join("");
-    el.innerHTML = `<div class="wx-now"><div class="wx-ico">${ico}</div><div><div class="wx-big">${Math.round(c.temperature_2m)}°F</div><div>${desc}</div></div></div>
-      <div class="wx-meta">${esc(g.name)}${g.admin1?", "+esc(g.admin1):""} · feels like ${Math.round(c.apparent_temperature)}° · wind ${Math.round(c.wind_speed_10m)} mph</div>
-      <div class="days">${days}</div>`;
-  }catch(e){ el.textContent = "Couldn't load weather ("+e.message+")."; }
+const WCACHE = {}; let wTok = 0;
+function wIdx(){ let i=0; try{ i=+localStorage.getItem("dashcityi")||0; }catch(e){} return Math.min(Math.max(i,0), S.cities.length-1); }
+function renderWTabs(){
+  const box=$("wtabs"); box.innerHTML=""; box.hidden = S.cities.length<2; const cur=wIdx();
+  S.cities.forEach((c,i)=>{
+    const b=document.createElement("button"); b.type="button"; b.className="wtab"+(i===cur?" on":""); b.textContent=c.n; b.title=c.full||c.n; b.setAttribute("aria-pressed", String(i===cur));
+    b.onclick=()=>{ try{ localStorage.setItem("dashcityi",String(i)); }catch(e){} renderWTabs(); loadWeather(); };
+    box.append(b);
+  });
 }
-$("cityBtn").onclick = ()=>{
-  const v = prompt("City (e.g. \"Denver, Colorado\"):", S.city);
-  if(v && v.trim()){ S.city = v.trim(); save(); loadWeather(); }
+async function loadWeather(force){
+  const el=$("wx"), c=S.cities[wIdx()], tok=++wTok, key=c.lat+","+c.lon, hit=WCACHE[key];
+  if(!force && hit && Date.now()-hit.t<10*60*1000){ el.innerHTML=hit.html; return; }
+  if(hit) el.innerHTML=hit.html; else el.textContent="Loading…";            // show the last result instantly while refreshing
+  try{
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=5`;
+    const w = await (await fetch(u)).json();
+    if(tok!==wTok) return;                                                  // a newer tab click superseded this one
+    const cu = w.current, d = w.daily, [desc, ico] = wx(cu.weather_code);
+    const days = d.time.map((t,i)=>{
+      const dn = new Date(t+"T12:00").toLocaleDateString([], {weekday:"short"}), pr = d.precipitation_probability_max[i]??0;
+      return `<div class="day"><div class="d">${i===0?"Today":dn}${pr>=30?`<span class="pr"> ${pr}%</span>`:""}</div><div class="i">${wx(d.weather_code[i])[1]}</div><div>${Math.round(d.temperature_2m_max[i])}°<span class="d">/${Math.round(d.temperature_2m_min[i])}°</span></div></div>`;
+    }).join("");
+    const html = `<div class="wx-now"><div class="wx-ico">${ico}</div><div class="wx-big">${Math.round(cu.temperature_2m)}°F</div><div class="wx-txt"><div class="wx-desc">${desc}</div><div class="wx-meta">feels ${Math.round(cu.apparent_temperature)}° · wind ${Math.round(cu.wind_speed_10m)} mph</div></div></div><div class="days">${days}</div>`;
+    WCACHE[key]={t:Date.now(), html}; el.innerHTML=html;
+  }catch(e){ if(tok===wTok && !hit) el.textContent="Couldn't load weather ("+e.message+")."; }
+}
+$("cityBtn").onclick = async ()=>{
+  const cur=wIdx(), c=S.cities[cur];
+  const v = prompt('Change this location (e.g. "Denver, Colorado"):', c.full||c.n); if(!v||!v.trim()) return;
+  try{ const g=await geocode(v.trim()); S.cities[cur]={n:g.name, full:v.trim(), lat:g.latitude, lon:g.longitude}; save(); renderWTabs(); loadWeather(true); }
+  catch(e){ alert("Couldn't find that place ("+e.message+")."); }
 };
 
 /* ---------- Notes ---------- */
@@ -1012,7 +1048,7 @@ async function drvPut(){
 }
 function editingNow(){ const a=document.activeElement; return !!(a && a.closest && a.closest("textarea,input,[contenteditable]")) || editing || linkEditing || SORTING; }
 function adoptState(r){
-  const keep=S.collapsed, oldLinks=S.links, oldCity=S.city, oldTiles=JSON.stringify(S.tiles);
+  const keep=S.collapsed, oldLinks=S.links, oldCities=JSON.stringify(S.cities), oldTiles=JSON.stringify(S.tiles);
   r = {...r}; Object.keys(r).forEach(k=>{ if(k[0]==="_") delete r[k]; });
   S = {...DEF, ...r, collapsed:keep}; delete S.sheetUrl;
   const str = v=> typeof v==="string";
@@ -1021,10 +1057,11 @@ function adoptState(r){
   S.notes = Array.isArray(S.notes) ? S.notes.filter(n=>n&&str(n.text)).map((n,i)=>({id:n.id||Date.now()+i, t:+n.t||Date.now(), text:n.text})) : [];
   S.todos = Array.isArray(S.todos) ? S.todos.filter(t=>t&&str(t.text)).map((t,i)=>({id:t.id||Date.now()+i, text:t.text, done:!!t.done})) : [];
   S.links = Array.isArray(S.links) ? S.links.filter(l=>l&&str(l.n)&&str(l.u)).map(l=>({...l})) : oldLinks;
+  fixCities();
   save(true);
   renderLinks(); renderNotes(); renderTodos(); renderTiles();
   if(JSON.stringify(S.tiles)!==oldTiles) loadPrices();
-  if(S.city!==oldCity) loadWeather();
+  if(JSON.stringify(S.cities)!==oldCities){ renderWTabs(); loadWeather(true); }
 }
 function applyRemote(r){
   if(editingNow()){ DRV.defer = true; return false; }          // don't pull the rug out from under typing; retried right after
@@ -1114,9 +1151,9 @@ if(wantDrive()){ DRV.st="auth"; loadGis().catch(()=>{}); }
 drvUi();
 
 /* go */
-mktTick(); applyCollapse(); renderLinks(); renderTiles(); renderNotes(); renderTodos(); loadWeather();
+mktTick(); applyCollapse(); renderLinks(); renderTiles(); renderNotes(); renderTodos(); renderWTabs(); loadWeather();
 cryptoTick().then(fastLoop); setInterval(()=>{ if(!document.hidden) cryptoTick(); }, CRYPTO_MS);
-setInterval(loadWeather, 15*60*1000);
+setInterval(()=>loadWeather(true), 15*60*1000);
 </script>
 </body>
 </html>
