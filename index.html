@@ -358,12 +358,37 @@
   .al.lo{box-shadow:inset 2px 0 0 var(--accent)} .al.lo summary b{color:var(--accent)}
   .wtab .wa{margin-left:4px;font-size:10px} .wtab .wa.hi{color:var(--down)} .wtab .wa.mid{color:#ffcf5a} .wtab .wa.lo{color:var(--accent)}
   .ch-top .tv{font-size:12px}
+
+  /* life meter */
+  .life{order:2;flex:1 1 280px;min-width:0;max-width:520px;margin:0 8px}
+  .clk{flex:0 1 auto!important}
+  .life-top{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;font-size:13px}
+  .life-lbl{letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-size:12px}
+  .life-pct{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
+  .life-left{color:var(--dim);font-size:12.5px;flex:1 1 auto;min-width:0}
+  .life-ed{border:none;background:none;color:var(--dim);font-size:14px;line-height:1;width:26px;min-height:26px;padding:0} .life-ed:hover{color:var(--accent);box-shadow:none}
+  .life-bar{height:6px;margin-top:4px;border-radius:3px;background:var(--inset);border:1px solid var(--line);overflow:hidden}
+  .life-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#0aa7c9,var(--accent));box-shadow:0 0 8px rgba(0,229,255,.45);transition:width .6s}
+  .life.bonus .life-bar i{background:linear-gradient(90deg,#b89530,#ffd23f);box-shadow:0 0 8px rgba(255,210,63,.45)} .life.bonus .life-pct{color:#ffd23f}
+  .life-form{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px} .life-form[hidden]{display:none}
+  .life-form label{font-size:12px;color:var(--dim)} .life-form input{font:inherit;font-size:14px;min-height:34px;padding:4px 8px}
+  .life-form button{min-height:34px;padding:0 12px}
+  .life-note{flex-basis:100%;font-size:11px;color:var(--dim)}
+  @media(max-width:600px){.life{flex-basis:100%;margin:0 0 4px;max-width:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <div class="clk"><span id="clock"></span><span id="clock24" title="24-hour time"></span></div>
+  <div class="life" id="life">
+    <div class="life-top"><span class="life-lbl">Life</span><span class="life-pct" id="lifePct"></span><span class="life-left" id="lifeLeft"></span><button id="lifeEdit" class="life-ed" type="button" title="Change birthday" aria-label="Change birthday" hidden>&#9998;</button></div>
+    <div class="life-bar" id="lifeBar" role="progressbar" aria-label="Life lived, out of 80 years" aria-valuemin="0" aria-valuemax="100"><i id="lifeFill"></i></div>
+    <form class="life-form" id="lifeForm" hidden>
+      <label for="lifeDate" id="lifeAsk">Your birthday</label><input type="date" id="lifeDate"><button type="submit">Save</button><button type="button" id="lifeCancel">Cancel</button>
+      <div class="life-note">Stored only in this browser and your private Drive sync, never in the page's code.</div>
+    </form>
+  </div>
   <div class="hr"><button id="hideAll" class="small" title="Collapse every section (Esc)">Hide all</button><button id="driveBtn" class="small" title="Sync with your Google Drive">&#9729; Drive sync</button></div>
 </header>
 <div class="bkbar" id="bkBar" hidden><span id="bkTxt"></span><span class="bkb"><button id="bkNow" class="small">Back up now</button><button id="bkLater" class="small" title="Remind me again in a week">Later</button></span></div>
@@ -490,7 +515,8 @@ const DEF = {
     {l:"NVDA",  s:"NVDA"}
   ],
   notes: [],
-  countdowns: []
+  countdowns: [],
+  bday: ""
 };
 function readStored(){ try{ return JSON.parse(localStorage.getItem("dash3")||localStorage.getItem("dash2")||"{}"); }catch(e){ return {}; } }
 function load(){
@@ -518,6 +544,7 @@ if(!Array.isArray(S.todos)) S.todos = [];
 function fixCities(){ const ok=Array.isArray(S.cities)&&S.cities.length&&S.cities.every(c=>c&&typeof c.n==="string"&&isFinite(c.lat)&&isFinite(c.lon)); if(!ok) S.cities=DEF.cities.map(c=>({...c})); }
 fixCities();
 if(!Array.isArray(S.countdowns)) S.countdowns = [];
+if(typeof S.bday!=="string") S.bday = "";
 if(!S.born){ S.born = Date.now(); save(true); }
 function save(local){ if(!local) S.ts = Date.now(); try{localStorage.setItem("dash3", JSON.stringify(S));}catch(e){} if(!local){ try{ drvQueue(); }catch(e){} } }
 const $ = id => document.getElementById(id);
@@ -532,6 +559,7 @@ function tick(){
   if($("clock24").textContent!==m) $("clock24").textContent = m;
   try{ mktTick(); }catch(e){}
   try{ cdTick(); }catch(e){}
+  try{ lifeTick(); }catch(e){}
   try{ staleTick(); }catch(e){}
 }
 tick(); setInterval(tick, 1000);
@@ -945,6 +973,31 @@ function formToggle(btn,form,focusEl,open){
 $("cdToggle").onclick = ()=>{ if(!$("cdForm").hidden) cdReset(); formToggle($("cdToggle"),$("cdForm"),$("cdName")); };
 $("cdAdd").onclick = addCd;
 $("cdName").onkeydown = e=>{ if(e.key==="Enter" && !e.isComposing){ e.preventDefault(); addCd(); } };
+
+/* ---------- Life meter (birthday is private: never in this file, only in your saved settings / Drive sync) ---------- */
+const LIFE_END = 80;
+function okBday(v){ if(typeof v!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false; const [y,m,d]=v.split("-").map(Number), t=new Date(y,m-1,d); return t.getFullYear()===y && t.getMonth()===m-1 && t.getDate()===d && y>=1900 && t<=new Date(); }
+const plu = (n,w)=>n+" "+w+(n===1?"":"s");
+let lifeLast = 0, lifeAsked = false;
+function lifeTick(force){
+  const el=$("life"); if(!el) return; const now=new Date();
+  if(!force && now-lifeLast<30000) return; lifeLast=+now;
+  const has=okBday(S.bday);
+  $("lifeEdit").hidden=!has;
+  if(!has){ el.classList.remove("bonus"); $("lifePct").textContent=""; $("lifeLeft").textContent="Set your birthday to start your life meter"; $("lifeFill").style.width="0"; if($("lifeForm").hidden && !lifeAsked){ lifeAsked=true; lifeOpen(); } return; }
+  const [y,m,d]=S.bday.split("-").map(Number), birth=new Date(y,m-1,d), end=new Date(y+LIFE_END,m-1,d), sod=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const pct=Math.max(0,Math.min(1,(now-birth)/(end-birth)))*100, bonus=now>=end;
+  const a=bonus?end:sod, b=bonus?sod:end, p=cdParts(a,b), yrs=Math.floor(p.mo/12), mos=p.mo%12;
+  el.classList.toggle("bonus",bonus);
+  $("lifePct").textContent = (bonus?100:pct).toFixed(2)+"%";
+  $("lifeLeft").textContent = bonus ? "Bonus time: "+plu(yrs,"year")+", "+plu(mos,"month")+", "+plu(p.d,"day")+" past "+LIFE_END : plu(yrs,"year")+", "+plu(mos,"month")+", "+plu(p.d,"day")+" left until "+LIFE_END;
+  $("lifeFill").style.width=(bonus?100:pct).toFixed(3)+"%"; $("lifeBar").setAttribute("aria-valuenow",(bonus?100:pct).toFixed(1));
+}
+function lifeOpen(){ $("lifeDate").value=okBday(S.bday)?S.bday:""; $("lifeForm").hidden=false; $("lifeAsk").textContent=okBday(S.bday)?"Your birthday":"Your birthday (month / day / year)"; $("lifeDate").max=new Date().toISOString().slice(0,10); setTimeout(()=>{ try{$("lifeDate").focus()}catch(e){} },0); }
+$("lifeEdit").onclick = ()=>{ $("lifeForm").hidden ? lifeOpen() : ($("lifeForm").hidden=true); };
+$("lifeCancel").onclick = ()=>{ $("lifeForm").hidden=true; };
+$("lifeForm").onsubmit = e=>{ e.preventDefault(); const v=$("lifeDate").value; if(!okBday(v)){ $("lifeDate").focus(); return; } S.bday=v; save(); $("lifeForm").hidden=true; lifeTick(true); };
+$("lifeForm").onkeydown = e=>{ if(e.key==="Escape"){ e.stopPropagation(); $("lifeForm").hidden=true; } };
 
 /* ---------- Backup reminder ---------- */
 const BK_DAYS = 30;
@@ -1455,7 +1508,7 @@ async function drvPut(){
 }
 function editingNow(){ const a=document.activeElement; return !!(a && a.closest && a.closest("textarea,input,[contenteditable]")) || editing || linkEditing || SORTING; }
 function adoptState(r){
-  const keep=S.collapsed, oldLinks=S.links, oldCities=JSON.stringify(S.cities), oldTiles=JSON.stringify(S.tiles);
+  const keep=S.collapsed, oldBday=S.bday, oldLinks=S.links, oldCities=JSON.stringify(S.cities), oldTiles=JSON.stringify(S.tiles);
   r = {...r}; Object.keys(r).forEach(k=>{ if(k[0]==="_") delete r[k]; });
   S = {...DEF, ...r, collapsed:keep}; delete S.sheetUrl;
   const str = v=> typeof v==="string";
@@ -1466,8 +1519,9 @@ function adoptState(r){
   S.links = Array.isArray(S.links) ? S.links.filter(l=>l&&str(l.n)&&str(l.u)).map(l=>({...l})) : oldLinks;
   fixCities();
   S.countdowns = Array.isArray(S.countdowns) ? S.countdowns.filter(c=>c&&str(c.n)&&isFinite(c.t)).map((c,i)=>({id:c.id||Date.now()+i, n:c.n, t:+c.t, allDay:!!c.allDay, ...(c.rep?{rep:true}:{})})) : [];
+  S.bday = okBday(r.bday) ? r.bday : (okBday(oldBday) ? oldBday : "");
   save(true);
-  renderLinks(); renderNotes(); renderTodos(); renderTiles(); renderCds(); try{ bkCheck(); }catch(e){}
+  renderLinks(); renderNotes(); renderTodos(); renderTiles(); renderCds(); try{ lifeTick(true); }catch(e){} try{ bkCheck(); }catch(e){}
   if(JSON.stringify(S.tiles)!==oldTiles) loadPrices();
   if(JSON.stringify(S.cities)!==oldCities){ renderWTabs(); loadWeather(true); }
 }
@@ -1560,7 +1614,7 @@ drvUi();
 
 /* go */
 setInterval(()=>{ if(!document.hidden) refreshAlerts(); }, 600000);
-mktTick(); applyCollapse(); renderLinks(); renderTiles(); renderNotes(); renderTodos(); renderCds(); bkCheck(); renderWTabs(); loadWeather();
+mktTick(); applyCollapse(); renderLinks(); renderTiles(); renderNotes(); renderTodos(); renderCds(); bkCheck(); lifeTick(true); renderWTabs(); loadWeather();
 cryptoTick().then(fastLoop); setInterval(()=>{ if(!document.hidden) cryptoTick(); }, CRYPTO_MS);
 setInterval(()=>loadWeather(true), 15*60*1000);
 </script>
