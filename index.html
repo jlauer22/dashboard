@@ -87,7 +87,19 @@
   .ni .when{color:var(--dim);font-size:12px;margin-top:2px}
   .ni .del{flex:none;border:none;background:none;color:var(--dim);font-size:20px;line-height:1;width:40px;min-height:40px;padding:0}
   .ni .del:hover{color:var(--down)}
-  #noteList{margin-top:8px}
+  #noteList,#jList{margin-top:8px}
+  .noteadd{flex-wrap:wrap} .pendrow{flex-basis:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .pendrow .attach{min-height:34px}
+  .thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px} .thumbs:empty{display:none} .pendrow .thumbs{margin-top:0}
+  .th{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--inset)}
+  .th img{display:block;max-width:100%;height:96px;width:auto;object-fit:cover;cursor:zoom-in} .th img:not([src]){display:none}
+  .ni .th img{height:150px}
+  .th.miss{width:96px;height:96px;display:grid;place-content:center;color:var(--dim);font-size:11px;text-align:center;padding:4px} .th.miss::after{content:"picture not synced yet"}
+  .th .x{position:absolute;top:3px;right:3px;width:24px;height:24px;min-height:0;padding:0;border-radius:50%;border:none;background:rgba(0,0,0,.7);color:#fff;font-size:15px;line-height:1;display:grid;place-content:center}
+  .ni .attachx{border:none;background:none;color:var(--dim);padding:0 4px;min-height:0;font-size:13px;vertical-align:baseline;cursor:pointer} .ni .attachx:hover{color:var(--accent);box-shadow:none}
+  .ni .nt:empty::before{content:"Add text\2026";color:var(--dim)}
+  .lb{position:fixed;inset:0;z-index:70;background:rgba(3,8,16,.93);display:flex;align-items:center;justify-content:center;padding:12px;cursor:zoom-out} .lb[hidden]{display:none}
+  .lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
   .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b323d;border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:none;gap:12px;align-items:center;z-index:9;box-shadow:0 6px 24px rgba(0,0,0,.4)}
   .toast.on{display:flex}
   .toast button{border:none;background:none;color:var(--accent);padding:0 4px;min-height:0;font-weight:600}
@@ -134,10 +146,6 @@
   /* mobile: weather last */
   @media(max-width:820px){
     main{display:flex;flex-direction:column;align-items:stretch;gap:16px}
-    .col{display:contents}
-    [data-sec="links"]{order:1}
-    [data-sec="notes"]{order:2}
-    [data-sec="weather"]{order:3}
   }
   /* extra-tight markets */
   #tickCard{padding:8px 10px}
@@ -210,7 +218,6 @@
   @media(max-width:600px){header .hr{justify-content:stretch}header .hr button{flex:1}.sel{max-width:130px}}
   /* notes + checklist side by side */
   .right{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start;min-width:0}
-  @media(max-width:820px){.right{display:contents}[data-sec="tasks"]{order:2}[data-sec="notes"]{order:3}[data-sec="weather"]{order:4}[data-sec="countdowns"]{order:5}}
   .todoadd{display:flex;gap:8px}
   .todoadd input{flex:1}
   .todoadd button{flex:none;min-height:40px;padding:0 14px}
@@ -337,6 +344,8 @@
   .inl-e{color:var(--down);font-size:12.5px} .inl-e[hidden]{display:none}
   .inl-b{display:flex;gap:8px} .inl-b button{min-height:36px;padding:0 16px}
   /* notes: pin + search */
+  #jQ{width:100%;margin:0 0 6px;font:inherit;font-size:14px;padding:7px 10px;min-height:36px} #jQ[hidden]{display:none}
+  #jList .nt{font-size:14px;line-height:1.5} #jList .when{font-size:12px;margin:0 0 3px}
   #noteQ{width:100%;margin:0 0 6px;font:inherit;font-size:14px;padding:7px 10px;min-height:36px} #noteQ[hidden]{display:none}
   .ni .pin{flex:none;border:none;background:none;color:var(--dim);font-size:17px;line-height:1;width:34px;min-height:34px;padding:0;align-self:flex-start} .ni .pin:hover{color:var(--accent);box-shadow:none}
   .ni.pinned .pin{color:var(--accent);text-shadow:0 0 8px rgba(0,229,255,.55)}
@@ -363,18 +372,57 @@
   .life{order:2;flex:1 1 280px;min-width:0;max-width:520px;margin:0 8px}
   .clk{flex:0 1 auto!important}
   .life-top{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;font-size:13px}
-  .life-lbl{letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-size:12px}
-  .life-pct{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
+  .life-lbl{letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-size:12px}
+  .life-pct{font-size:13px;font-variant-numeric:tabular-nums;color:var(--dim)}
+  .life-rem{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums;margin-left:-4px}
   .life-left{color:var(--dim);font-size:12.5px;flex:1 1 auto;min-width:0}
   .life-ed{border:none;background:none;color:var(--dim);font-size:14px;line-height:1;width:26px;min-height:26px;padding:0} .life-ed:hover{color:var(--accent);box-shadow:none}
-  .life-bar{height:6px;margin-top:4px;border-radius:3px;background:var(--inset);border:1px solid var(--line);overflow:hidden}
-  .life-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#0aa7c9,var(--accent));box-shadow:0 0 8px rgba(0,229,255,.45);transition:width .6s}
-  .life.bonus .life-bar i{background:linear-gradient(90deg,#b89530,#ffd23f);box-shadow:0 0 8px rgba(255,210,63,.45)} .life.bonus .life-pct{color:#ffd23f}
+  .life-barw{padding:5px 0 3px;cursor:pointer;-webkit-tap-highlight-color:transparent} .life.hidepct .life-pct,.life.hidepct .life-rem,.life.hidepct .life-left{display:none}
+  .life-bar{height:6px;border-radius:3px;background:var(--inset);border:1px solid var(--line);overflow:hidden}
+  .life-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#0a3f4d,#14687c);transition:width .6s}
+  .life.bonus .life-bar i{background:linear-gradient(90deg,#5e4b16,#8f7222)} .life.bonus .life-pct{color:#b89530}
   .life-form{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px} .life-form[hidden]{display:none}
   .life-form label{font-size:12px;color:var(--dim)} .life-form input{font:inherit;font-size:14px;min-height:34px;padding:4px 8px}
   .life-form button{min-height:34px;padding:0 12px}
   .life-note{flex-basis:100%;font-size:11px;color:var(--dim)}
   @media(max-width:600px){.life{flex-basis:100%;margin:0 0 4px;max-width:none}}
+
+  /* habits */
+  .habadd{display:flex;gap:8px;margin-bottom:6px} .habadd[hidden]{display:none} .habadd input{flex:1;min-width:0} .habadd button{flex:none;min-height:40px;padding:0 14px}
+  .hb{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;padding:6px 0 8px;border-top:1px solid var(--line)} .hb:first-child{border-top:none}
+  .hb .hck{flex:none;width:20px;height:20px;min-height:0;margin:7px;padding:0;border-radius:3px;border:1.5px solid rgba(0,229,255,.65);background:var(--inset);display:grid;place-content:center;cursor:pointer;font-size:0;line-height:0}
+  .hb .hck.on{background:var(--accent);box-shadow:0 0 8px rgba(0,229,255,.6)} .hb .hck.on::after{content:"";width:5px;height:10px;border:solid #00131a;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+  .hb .hn{flex:1;min-width:0;overflow-wrap:anywhere;padding-left:4px}
+  .hb .hs{flex:none;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap} .hb .hs.hot{color:#5a8c98}
+  .hb .ed,.hb .del{flex:none;border:none;background:none;color:var(--dim);line-height:1;width:30px;min-height:34px;padding:0} .hb .ed{font-size:15px} .hb .del{font-size:20px;width:34px}
+  .hb .ed:hover{color:var(--accent);box-shadow:none} .hb .del:hover{color:var(--down);box-shadow:none}
+  .hb .hh{flex-basis:100%;display:flex;gap:2px;padding:4px 0 0 38px}
+  .hb .hd{flex:none;width:7px;height:12px;border-radius:2px;background:rgba(255,255,255,.07);cursor:pointer;padding:0;min-height:0;border:none}
+  .hb .hd.on{background:#0f4a59} .hb .hd.today{outline:1px solid rgba(0,229,255,.3);outline-offset:1px} .hb .hd.on.today{background:#1a6e80}
+  @media(hover:hover){.hb .hd:hover{background:rgba(0,229,255,.4)}}
+  /* life in weeks */
+  .life.hidepct #lifeWk,.life.hidepct #lifeEdit{display:none}
+  .weeks{position:fixed;inset:0;z-index:60;background:rgba(3,8,16,.88);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:12px}
+  .weeks[hidden]{display:none}
+  .weeks-card{background:var(--panel,#0b1522);border:1px solid rgba(0,229,255,.35);border-radius:8px;padding:12px 14px 14px;max-width:100%}
+  .weeks-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:13px} .weeks-top b{letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-size:12px;font-weight:500}
+  .weeks-top span{flex:1;color:var(--dim);font-variant-numeric:tabular-nums;min-width:0}
+  #weeksCv{display:block;touch-action:pan-y;cursor:crosshair}
+  .weeks-tip{margin-top:8px;font-size:12px;color:var(--dim);min-height:1.3em}
+
+  /* arrange panels */
+  #topBand{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .none{display:none!important}
+  .arr{display:none;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;letter-spacing:0;text-transform:none}
+  body.arranging .arr{display:flex} body.arranging .card .acts{display:none!important}
+  body.arranging .card .cbody{display:none!important} body.arranging .card h2{margin-bottom:0}
+  body.arranging .card{outline:1px dashed rgba(0,229,255,.35);outline-offset:-1px}
+  .arr button{min-height:30px;min-width:30px;padding:0 9px;font-size:12px;border-radius:6px;line-height:1;color:var(--text)}
+  .arr button:disabled{opacity:.3;cursor:default} .arr .zc.on{border-color:var(--accent);color:var(--accent);opacity:1}
+  .arr .sp{width:6px}
+  @media(max-width:820px){.arr .dz{display:none}}
+  #arrHint{display:none;margin:0 0 10px;padding:7px 12px;border:1px dashed rgba(0,229,255,.4);border-radius:8px;font-size:12.5px;color:var(--dim)}
+  body.arranging #arrHint{display:block}
 </style>
 </head>
 <body>
@@ -382,18 +430,19 @@
 <header>
   <div class="clk"><span id="clock"></span><span id="clock24" title="24-hour time"></span></div>
   <div class="life" id="life">
-    <div class="life-top"><span class="life-lbl">Life</span><span class="life-pct" id="lifePct"></span><span class="life-left" id="lifeLeft"></span><button id="lifeEdit" class="life-ed" type="button" title="Change birthday" aria-label="Change birthday" hidden>&#9998;</button></div>
-    <div class="life-bar" id="lifeBar" role="progressbar" aria-label="Life lived, out of 80 years" aria-valuemin="0" aria-valuemax="100"><i id="lifeFill"></i></div>
+    <div class="life-top"><span class="life-lbl">Life remaining</span><span class="life-pct" id="lifePct"></span><span class="life-rem" id="lifeRem"></span><span class="life-left" id="lifeLeft"></span><button id="lifeWk" class="life-ed" type="button" title="See your life in weeks" aria-label="See your life in weeks" hidden>&#9638;</button><button id="lifeEdit" class="life-ed" type="button" title="Change birthday" aria-label="Change birthday" hidden>&#9998;</button></div>
+    <div class="life-barw" id="lifeBarW" role="button" tabindex="0" aria-pressed="false" aria-label="Show or hide the life details" title="Click to show or hide the details"><div class="life-bar" id="lifeBar"><i id="lifeFill"></i></div></div>
     <form class="life-form" id="lifeForm" hidden>
       <label for="lifeDate" id="lifeAsk">Your birthday</label><input type="date" id="lifeDate"><button type="submit">Save</button><button type="button" id="lifeCancel">Cancel</button>
       <div class="life-note">Stored only in this browser and your private Drive sync, never in the page's code.</div>
     </form>
   </div>
-  <div class="hr"><button id="hideAll" class="small" title="Collapse every section (Esc)">Hide all</button><button id="driveBtn" class="small" title="Sync with your Google Drive">&#9729; Drive sync</button></div>
+  <div class="hr"><button id="arrBtn" class="small" title="Rearrange the panels">Arrange</button><button id="arrReset" class="small" hidden title="Restore the default order for this screen size">Reset</button><button id="hideAll" class="small" title="Collapse every section (Esc)">Hide all</button><button id="driveBtn" class="small" title="Sync with your Google Drive">&#9729; Drive sync</button></div>
 </header>
 <div class="bkbar" id="bkBar" hidden><span id="bkTxt"></span><span class="bkb"><button id="bkNow" class="small">Back up now</button><button id="bkLater" class="small" title="Remind me again in a week">Later</button></span></div>
 
-<section class="card" id="tickCard" data-sec="markets">
+<div id="arrHint">Arranging: use the arrows on each panel to move it. Your layout is saved separately for desktop and mobile. Tap <b>Done</b> when finished.</div>
+<div id="topBand"><section class="card" id="tickCard" data-sec="markets">
   <h2><span class="hl"><button class="tg" type="button" aria-expanded="true"><span class="chev">&#9662;</span> Markets</button><span id="mkt" class="mkt"></span><span id="asof" class="asof"></span></span><span class="acts"><button id="refreshBtn" class="small" title="Refresh prices">&#8635;</button><button id="editBtn" class="small">Edit</button></span></h2>
   <div class="cbody">
     <div class="tiles" id="tiles"></div>
@@ -410,7 +459,7 @@
     <div class="stalenote" id="staleNote"></div>
     <div class="srcnote" id="srcNote"></div>
   </div>
-</section>
+</section></div>
 
 <main>
   <div class="col">
@@ -440,12 +489,20 @@
   </div>
 
   <div class="right">
+    <section class="card" data-sec="habits">
+      <h2><button class="tg" type="button" aria-expanded="true"><span class="chev">&#9662;</span> Habits</button><span class="acts"><button id="habToggle" class="small" aria-expanded="false">+ Add</button></span></h2>
+      <div class="cbody">
+        <form class="habadd" id="habForm" hidden><input id="habName" type="text" placeholder="New habit (workout, study…)" autocomplete="off" maxlength="40" enterkeyhint="done"><button id="habAdd" type="submit">Save</button></form>
+        <div id="habList"></div>
+      </div>
+    </section>
   <section class="card" data-sec="notes">
     <h2><button class="tg" type="button" aria-expanded="true"><span class="chev">&#9662;</span> Notes <span id="noteCount" style="letter-spacing:0;font-weight:400"></span></button><span class="acts"><button id="noteToggle" class="small" aria-expanded="false">+ Add</button></span></h2>
     <div class="cbody">
       <div class="noteadd" id="noteForm" hidden>
-        <textarea id="noteIn" rows="2" placeholder="Jot something down…"></textarea>
+        <textarea id="noteIn" rows="2" placeholder="Jot something down… (paste a picture, or use the button below)"></textarea>
         <button id="noteAdd">Save</button>
+        <div class="pendrow"><button type="button" class="small attach" id="noteAttach">&#128206; Add picture</button><div class="thumbs" id="notePend"></div></div>
       </div>
       <input id="noteQ" type="search" placeholder="Search notes…" aria-label="Search notes" autocomplete="off" hidden>
       <div id="noteList"></div>
@@ -462,6 +519,20 @@
       <div id="todoList"></div>
     </div>
   </section>
+
+  <section class="card" data-sec="journal">
+    <h2><button class="tg" type="button" aria-expanded="true"><span class="chev">&#9662;</span> Journal <span id="jCount" style="letter-spacing:0;font-weight:400"></span></button><span class="acts"><button id="jToggle" class="small" aria-expanded="false">+ Add</button></span></h2>
+    <div class="cbody">
+      <div class="noteadd" id="jForm" hidden>
+        <textarea id="jIn" rows="4" placeholder="Write an entry… (paste a picture, or use the button below)"></textarea>
+        <button id="jAdd">Save</button>
+        <div class="pendrow"><button type="button" class="small attach" id="jAttach">&#128206; Add picture</button><div class="thumbs" id="jPend"></div></div>
+      </div>
+      <input id="jQ" type="search" placeholder="Search journal…" aria-label="Search journal" autocomplete="off" hidden>
+      <div id="jList"></div>
+    </div>
+  </section>
+
 </div>
 </main>
 </div>
@@ -488,8 +559,27 @@
 </div>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undoBtn">Undo</button></div>
 
+<input type="file" id="imgFile" accept="image/*" multiple hidden>
+<div class="lb" id="lb" hidden><img id="lbImg" alt=""></div>
+<div class="weeks" id="weeks" hidden role="dialog" aria-modal="true" aria-label="Your life in weeks">
+  <div class="weeks-card" id="weeksCard">
+    <div class="weeks-top"><b>Life in weeks</b><span id="weeksSum"></span><button id="weeksClose" class="small" type="button">&times; Close</button></div>
+    <canvas id="weeksCv"></canvas>
+    <div class="weeks-tip" id="weeksTip">Each square is one week. One row per year of life, ages 0 to 80.</div>
+  </div>
+</div>
 <script>
 var SORTING = false, chartSym = null;
+const ALL_SECS = ["markets","links","countdowns","weather","habits","notes","tasks","journal"];
+const LAY_DEF = ()=>({d:{top:["markets"],left:["links","weather","countdowns"],right:["habits","notes","tasks","journal"]}, m:["markets","links","habits","tasks","notes","weather","countdowns","journal"]});
+function normLayout(l){
+  const D=LAY_DEF(), out={d:{top:[],left:[],right:[]},m:[]}, sd=new Set(), sm=new Set(), d=(l&&l.d)||{}, Z=["top","left","right"];
+  Z.forEach(z=>(Array.isArray(d[z])?d[z]:[]).forEach(k=>{ if(ALL_SECS.includes(k)&&!sd.has(k)){ sd.add(k); out.d[z].push(k); } }));
+  Z.forEach(z=>D.d[z].forEach(k=>{ if(!sd.has(k)){ sd.add(k); out.d[z].push(k); } }));
+  (l&&Array.isArray(l.m)?l.m:[]).forEach(k=>{ if(ALL_SECS.includes(k)&&!sm.has(k)){ sm.add(k); out.m.push(k); } });
+  D.m.forEach(k=>{ if(!sm.has(k)){ sm.add(k); out.m.push(k); } });
+  return out;
+}
 const DEF = {
   listUrl: "https://x.com/i/lists/1829924883125485684",
   tvUrl: "https://www.tradingview.com/watchlists/172818253/",
@@ -515,7 +605,10 @@ const DEF = {
     {l:"NVDA",  s:"NVDA"}
   ],
   notes: [],
+  journal: [],
   countdowns: [],
+  habits: [],
+  layout: null,
   bday: ""
 };
 function readStored(){ try{ return JSON.parse(localStorage.getItem("dash3")||localStorage.getItem("dash2")||"{}"); }catch(e){ return {}; } }
@@ -535,16 +628,20 @@ let S = load();
 delete S.sheetUrl;
 if(!Array.isArray(S.tiles)||!S.tiles.length||!S.tiles.every(t=>t&&t.s)) S.tiles = DEF.tiles.map(t=>({...t}));
 if(!Array.isArray(S.notes)) S.notes = [];
+if(!Array.isArray(S.journal)) S.journal = [];
 if(!Array.isArray(S.links)) S.links = [
   {n:"Open my X list", u:S.listUrl||DEF.listUrl, sub:"Latest posts from your accounts"},
   {n:"Open my TradingView watchlist", u:S.tvUrl||DEF.tvUrl, sub:"Your full list with charts"}
 ];
 if(!S.collapsed||typeof S.collapsed!=="object") S.collapsed = {};
+S.collapsed.journal = true;                // the journal always starts closed
 if(!Array.isArray(S.todos)) S.todos = [];
 function fixCities(){ const ok=Array.isArray(S.cities)&&S.cities.length&&S.cities.every(c=>c&&typeof c.n==="string"&&isFinite(c.lat)&&isFinite(c.lon)); if(!ok) S.cities=DEF.cities.map(c=>({...c})); }
 fixCities();
 if(!Array.isArray(S.countdowns)) S.countdowns = [];
 if(typeof S.bday!=="string") S.bday = "";
+if(!Array.isArray(S.habits)) S.habits = [];
+S.layout = normLayout(S.layout);
 if(!S.born){ S.born = Date.now(); save(true); }
 function save(local){ if(!local) S.ts = Date.now(); try{localStorage.setItem("dash3", JSON.stringify(S));}catch(e){} if(!local){ try{ drvQueue(); }catch(e){} } }
 const $ = id => document.getElementById(id);
@@ -560,6 +657,7 @@ function tick(){
   try{ mktTick(); }catch(e){}
   try{ cdTick(); }catch(e){}
   try{ lifeTick(); }catch(e){}
+  try{ habTick(); }catch(e){}
   try{ staleTick(); }catch(e){}
 }
 tick(); setInterval(tick, 1000);
@@ -983,21 +1081,175 @@ function lifeTick(force){
   const el=$("life"); if(!el) return; const now=new Date();
   if(!force && now-lifeLast<30000) return; lifeLast=+now;
   const has=okBday(S.bday);
-  $("lifeEdit").hidden=!has;
-  if(!has){ el.classList.remove("bonus"); $("lifePct").textContent=""; $("lifeLeft").textContent="Set your birthday to start your life meter"; $("lifeFill").style.width="0"; if($("lifeForm").hidden && !lifeAsked){ lifeAsked=true; lifeOpen(); } return; }
+  $("lifeEdit").hidden=!has; $("lifeWk").hidden=!has;
+  if(!has){ el.classList.remove("bonus"); $("lifePct").textContent=""; $("lifeRem").textContent=""; $("lifeLeft").textContent="Set your birthday to start your life meter"; $("lifeFill").style.width="0"; if($("lifeForm").hidden && !lifeAsked){ lifeAsked=true; lifeOpen(); } return; }
   const [y,m,d]=S.bday.split("-").map(Number), birth=new Date(y,m-1,d), end=new Date(y+LIFE_END,m-1,d), sod=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   const pct=Math.max(0,Math.min(1,(now-birth)/(end-birth)))*100, bonus=now>=end;
   const a=bonus?end:sod, b=bonus?sod:end, p=cdParts(a,b), yrs=Math.floor(p.mo/12), mos=p.mo%12;
   el.classList.toggle("bonus",bonus);
-  $("lifePct").textContent = (bonus?100:pct).toFixed(2)+"%";
+  $("lifePct").textContent = (bonus?100:pct).toFixed(2)+"%"; $("lifeRem").textContent = bonus ? "" : "\u00b7 "+(100-pct).toFixed(2)+"% left";
   $("lifeLeft").textContent = bonus ? "Bonus time: "+plu(yrs,"year")+", "+plu(mos,"month")+", "+plu(p.d,"day")+" past "+LIFE_END : plu(yrs,"year")+", "+plu(mos,"month")+", "+plu(p.d,"day")+" left until "+LIFE_END;
-  $("lifeFill").style.width=(bonus?100:pct).toFixed(3)+"%"; $("lifeBar").setAttribute("aria-valuenow",(bonus?100:pct).toFixed(1));
+  $("lifeFill").style.width=(bonus?100:pct).toFixed(3)+"%"; 
 }
 function lifeOpen(){ $("lifeDate").value=okBday(S.bday)?S.bday:""; $("lifeForm").hidden=false; $("lifeAsk").textContent=okBday(S.bday)?"Your birthday":"Your birthday (month / day / year)"; $("lifeDate").max=new Date().toISOString().slice(0,10); setTimeout(()=>{ try{$("lifeDate").focus()}catch(e){} },0); }
+function lifePctShow(on){ $("life").classList.toggle("hidepct",!on); $("lifeBarW").setAttribute("aria-pressed",String(on)); }
+try{ lifePctShow(localStorage.getItem("dashlifepct")==="1"); }catch(e){ lifePctShow(false); }
+function lifePctToggle(){ const on=$("life").classList.contains("hidepct"); lifePctShow(on); try{ localStorage.setItem("dashlifepct",on?"1":"0"); }catch(e){} }
+$("lifeBarW").onclick = lifePctToggle;
+$("lifeBarW").onkeydown = e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); lifePctToggle(); } };
 $("lifeEdit").onclick = ()=>{ $("lifeForm").hidden ? lifeOpen() : ($("lifeForm").hidden=true); };
 $("lifeCancel").onclick = ()=>{ $("lifeForm").hidden=true; };
 $("lifeForm").onsubmit = e=>{ e.preventDefault(); const v=$("lifeDate").value; if(!okBday(v)){ $("lifeDate").focus(); return; } S.bday=v; save(); $("lifeForm").hidden=true; lifeTick(true); };
 $("lifeForm").onkeydown = e=>{ if(e.key==="Escape"){ e.stopPropagation(); $("lifeForm").hidden=true; } };
+
+/* ---------- Habits: one tap a day, streaks, 4-week history ---------- */
+const ymd = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function cleanDays(a){ return Array.isArray(a) ? [...new Set(a.filter(x=>typeof x==="string" && /^\d{4}-\d{2}-\d{2}$/.test(x)))].sort().slice(-400) : []; }
+function habStreak(h, now){
+  const set=new Set(h.d), day=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(!set.has(ymd(day))) day.setDate(day.getDate()-1);          // today not done yet: the streak is still alive until midnight
+  let n=0; while(set.has(ymd(day))){ n++; day.setDate(day.getDate()-1); } return n;
+}
+let habDay = "", habEditId = null;
+function habToggleDay(h, key){
+  const i=h.d.indexOf(key); if(i>=0) h.d.splice(i,1); else { h.d.push(key); h.d.sort(); if(h.d.length>400) h.d.splice(0,h.d.length-400); }
+  save(); renderHabits();
+}
+function renderHabits(){
+  const box=$("habList"); if(!box || SORTING) return; box.innerHTML=""; const now=new Date(); habDay=ymd(now); const today=habDay;
+  if(!S.habits.length){ box.innerHTML='<div class="note" style="margin-top:6px">No habits yet. Add one you want to do every day.</div>'; return; }
+  S.habits.forEach((h,ix)=>{
+    const row=document.createElement("div"); row.className="hb"; row.dataset.i=ix; const done=h.d.includes(today);
+    const ck=document.createElement("button"); ck.type="button"; ck.className="hck"+(done?" on":""); ck.textContent=done?"\u2713":""; ck.setAttribute("aria-pressed",String(done)); ck.setAttribute("aria-label",(done?"Undo ":"Mark done: ")+h.n); ck.title=done?"Done today (tap to undo)":"Mark done today"; ck.onclick=()=>habToggleDay(h,today);
+    const nm=document.createElement("div"); nm.className="hn"; nm.textContent=h.n;
+    const st=habStreak(h,now), sp=document.createElement("div"); sp.className="hs"+(st>=3?" hot":""); sp.textContent = st? st+"-day streak" : "no streak"; sp.title="Consecutive days completed";
+    const ed=document.createElement("button"); ed.className="ed"; ed.type="button"; ed.textContent="\u270e"; ed.title="Rename"; ed.setAttribute("aria-label","Rename habit"); ed.onclick=()=>habOpen(h);
+    const del=document.createElement("button"); del.className="del"; del.type="button"; del.textContent="\u00d7"; del.title="Delete"; del.setAttribute("aria-label","Delete habit");
+    del.onclick=()=>{ const idx=S.habits.indexOf(h); if(idx<0) return; S.habits.splice(idx,1); save(); renderHabits(); toast("Habit deleted",()=>{ S.habits.splice(Math.min(idx,S.habits.length),0,h); save(); renderHabits(); }); };
+    if(S.habits.length>1) row.append(gripEl());
+    row.append(ck,nm,sp,ed,del);
+    const hist=document.createElement("div"); hist.className="hh"; hist.setAttribute("aria-label","Last 4 weeks");
+    for(let k=27;k>=0;k--){
+      const dd=new Date(now.getFullYear(),now.getMonth(),now.getDate()-k), key=ymd(dd), on=h.d.includes(key);
+      const b=document.createElement("button"); b.type="button"; b.className="hd"+(on?" on":"")+(k===0?" today":""); b.title=dd.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})+(on?" \u2713":""); b.setAttribute("aria-label",b.title); b.setAttribute("aria-pressed",String(on)); b.onclick=()=>habToggleDay(h,key);
+      hist.append(b);
+    }
+    row.append(hist); box.append(row);
+  });
+}
+function habOpen(h){ habEditId=h?h.id:null; $("habName").value=h?h.n:""; formToggle($("habToggle"),$("habForm"),$("habName"),true); }
+function habReset(){ habEditId=null; $("habName").value=""; }
+$("habToggle").onclick = ()=>{ if(!$("habForm").hidden){ habReset(); formToggle($("habToggle"),$("habForm"),$("habName"),false); } else habOpen(null); };
+$("habForm").onsubmit = e=>{
+  e.preventDefault(); const n=$("habName").value.trim(); if(!n){ $("habName").focus(); return; }
+  const ex = habEditId!=null ? S.habits.find(h=>h.id===habEditId) : null;
+  if(ex) ex.n=n.slice(0,40);
+  else{ if(S.habits.length>=12){ alert("That's the maximum of 12 habits. Delete one first."); return; } S.habits.push({id:Date.now()*1000+Math.floor(Math.random()*1000), n:n.slice(0,40), d:[]}); }
+  habReset(); save(); renderHabits(); formToggle($("habToggle"),$("habForm"),$("habName"),false);
+};
+$("habForm").onkeydown = e=>{ if(e.key==="Escape"){ e.stopPropagation(); habReset(); formToggle($("habToggle"),$("habForm"),$("habName"),false); } };
+function habTick(){ if(habDay && ymd(new Date())!==habDay) renderHabits(); }
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) try{ habTick(); }catch(e){} });
+
+/* ---------- Life in weeks ---------- */
+const WK_YEARS = LIFE_END, WK_PER = 52, WK_TOT = LIFE_END*52;
+let wkLay = null;
+function wkNums(){ const [y,m,d]=S.bday.split("-").map(Number), birth=new Date(y,m-1,d); return {birth, lived:Math.max(0,Math.floor((Date.now()-birth)/6048e5))}; }
+function weeksDraw(){
+  if(!okBday(S.bday)) return; const cv=$("weeksCv"), {birth,lived}=wkNums(), bonus=lived>=WK_TOT;
+  const gut=26, decGap=5, availW=Math.min(innerWidth-44,620)-gut, availH=innerHeight-150;
+  let pitch=Math.floor(Math.min(availW/WK_PER, (availH-7*decGap)/WK_YEARS)); pitch=Math.max(4,pitch);
+  const gap=pitch>=8?2:1, cell=pitch-gap, W=gut+WK_PER*pitch, H=WK_YEARS*pitch+7*decGap+8, dpr=window.devicePixelRatio||1;
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); cv.style.width=W+"px"; cv.style.height=H+"px";
+  const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const rowY=a=>a*pitch+Math.floor(a/10)*decGap+7; wkLay={pitch,gut,cell,rowY,birth,lived};
+  g.font="10px sans-serif"; g.textBaseline="middle"; g.fillStyle="rgba(150,165,185,.8)";
+  for(let a=0;a<WK_YEARS;a++){
+    const y=rowY(a); if(a%10===0) g.fillText(String(a),2,y+cell/2);
+    for(let n=0;n<WK_PER;n++){
+      const i=a*WK_PER+n, x=gut+n*pitch;
+      g.fillStyle = i<lived ? (bonus?"#8f7222":"#14687c") : "rgba(255,255,255,.08)";
+      g.fillRect(x,y,cell,cell);
+    }
+  }
+  if(!bonus){ const a=Math.floor(lived/WK_PER), n=lived%WK_PER, x=gut+n*pitch, y=rowY(a); g.shadowColor="#00e5ff"; g.shadowBlur=8; g.fillStyle="#00e5ff"; g.fillRect(x,y,cell,cell); g.shadowBlur=0; }
+  $("weeksSum").textContent = bonus ? "Bonus time: "+(lived-WK_TOT).toLocaleString()+" weeks past "+LIFE_END : "Week "+(lived+1).toLocaleString()+" of "+WK_TOT.toLocaleString()+" \u00b7 "+(WK_TOT-lived-1).toLocaleString()+" weeks left";
+}
+function weeksOpen(){ if(!okBday(S.bday)) return; $("weeks").hidden=false; weeksDraw(); $("weeksTip").textContent="Each square is one week. One row per year of life, ages 0 to "+LIFE_END+"."; setTimeout(()=>{ try{$("weeksClose").focus()}catch(e){} },0); }
+function weeksClose(){ $("weeks").hidden=true; try{ $("lifeWk").focus(); }catch(e){} }
+$("lifeWk").onclick = weeksOpen;
+$("weeksClose").onclick = weeksClose;
+$("weeks").onclick = e=>{ if(e.target===$("weeks")) weeksClose(); };
+$("weeks").onkeydown = e=>{ if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); weeksClose(); } };
+addEventListener("resize", ()=>{ if(!$("weeks").hidden) weeksDraw(); });
+(function(){
+  const cv=$("weeksCv");
+  const hit = e=>{
+    if(!wkLay) return; const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top, L=wkLay;
+    const n=Math.floor((x-L.gut)/L.pitch); let a=-1; for(let k=0;k<WK_YEARS;k++){ const ry=L.rowY(k); if(y>=ry && y<ry+L.pitch){ a=k; break; } }
+    if(n<0||n>=WK_PER||a<0){ $("weeksTip").textContent="Each square is one week. One row per year of life, ages 0 to "+LIFE_END+"."; return; }
+    const i=a*WK_PER+n, d=new Date(L.birth.getFullYear(),L.birth.getMonth(),L.birth.getDate()+i*7);
+    $("weeksTip").textContent = "Age "+a+" \u00b7 week of "+d.toLocaleDateString([], {month:"short",day:"numeric",year:"numeric"})+" \u00b7 "+(i<L.lived?"lived":i===L.lived?"this week":"ahead");
+  };
+  cv.addEventListener("pointermove",hit); cv.addEventListener("pointerdown",hit);
+})();
+
+/* ---------- Arrange panels (separate layouts for desktop and mobile) ---------- */
+const isMob = ()=>matchMedia("(max-width:820px)").matches;
+const ZNAME = {top:"the top bar", left:"the left column", right:"the right area"}, ZLBL = {top:"Top", left:"Left", right:"Right"};
+const secEl = k=>document.querySelector('.card[data-sec="'+k+'"]');
+function applyLayout(){
+  const L=S.layout, band=$("topBand"), main=document.querySelector("main"), col=main.querySelector(".col"), right=main.querySelector(".right");
+  if(isMob()){ L.m.forEach(k=>col.append(secEl(k))); main.style.gridTemplateColumns=""; }
+  else{
+    L.d.top.forEach(k=>band.append(secEl(k))); L.d.left.forEach(k=>col.append(secEl(k))); L.d.right.forEach(k=>right.append(secEl(k)));
+    main.style.gridTemplateColumns = !L.d.left.length ? "minmax(0,1fr)" : !L.d.right.length ? "minmax(0,400px)" : "";
+  }
+  [band,col,right].forEach(e=>e.classList.toggle("none", !e.querySelector(":scope > .card")));
+  refreshArrange();
+}
+function buildArrange(){
+  document.querySelectorAll(".card[data-sec]").forEach(c=>{
+    const k=c.dataset.sec, w=document.createElement("span"); w.className="arr";
+    w.innerHTML='<button type="button" data-m="up" title="Move up" aria-label="Move up">\u25b2</button><button type="button" data-m="down" title="Move down" aria-label="Move down">\u25bc</button><span class="sp dz"></span>'+["top","left","right"].map(z=>'<button type="button" class="zc dz" data-m="z:'+z+'" title="Move to '+ZNAME[z]+'" aria-label="Move to '+ZNAME[z]+'">'+ZLBL[z]+'</button>').join("");
+    w.onclick=e=>{ const b=e.target.closest("button"); if(b && !b.disabled) moveSec(k,b.dataset.m); };
+    c.querySelector("h2").append(w);
+  });
+}
+function secPos(k){
+  const L=S.layout; if(isMob()){ const a=L.m; return {list:a, i:a.indexOf(k), zone:"m"}; }
+  for(const z of ["top","left","right"]){ const i=L.d[z].indexOf(k); if(i>=0) return {list:L.d[z], i, zone:z}; }
+  return null;
+}
+function refreshArrange(){
+  document.querySelectorAll(".card[data-sec]").forEach(c=>{
+    const p=secPos(c.dataset.sec), w=c.querySelector(".arr"); if(!p||!w) return;
+    w.querySelector('[data-m="up"]').disabled = p.i<=0;
+    w.querySelector('[data-m="down"]').disabled = p.i>=p.list.length-1;
+    w.querySelectorAll(".zc").forEach(b=>{ const z=b.dataset.m.slice(2), on=p.zone===z; b.classList.toggle("on",on); b.disabled=on; b.setAttribute("aria-pressed",String(on)); });
+  });
+}
+function moveSec(k,m){
+  const p=secPos(k); if(!p) return; const L=S.layout, act=document.activeElement, lab=act&&act.dataset?act.dataset.m:null;
+  if(m==="up"||m==="down"){ const j=p.i+(m==="up"?-1:1); if(j<0||j>=p.list.length) return; [p.list[p.i],p.list[j]]=[p.list[j],p.list[p.i]]; }
+  else if(m.startsWith("z:") && p.zone!=="m"){ const z=m.slice(2); if(z===p.zone) return; p.list.splice(p.i,1); L.d[z].push(k); }
+  save(); applyLayout();
+  const c=secEl(k); try{ c.scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(e){}
+  if(lab){ const b=c.querySelector('.arr [data-m="'+lab+'"]'); if(b && !b.disabled) b.focus(); }
+}
+function setArranging(on){
+  document.body.classList.toggle("arranging",on); $("arrBtn").textContent = on?"Done":"Arrange"; $("arrReset").hidden=!on;
+  if(on) $("chart") && chartClose();
+}
+$("arrBtn").onclick = ()=>setArranging(!document.body.classList.contains("arranging"));
+$("arrReset").onclick = ()=>{
+  const old=JSON.stringify(S.layout), mob=isMob(), D=LAY_DEF();
+  if(mob) S.layout.m=D.m; else S.layout.d=D.d;
+  save(); applyLayout();
+  toast("Layout reset for "+(mob?"mobile":"desktop"),()=>{ S.layout=JSON.parse(old); save(); applyLayout(); });
+};
+matchMedia("(max-width:820px)").addEventListener("change", applyLayout);
+buildArrange();
 
 /* ---------- Backup reminder ---------- */
 const BK_DAYS = 30;
@@ -1005,7 +1257,7 @@ function bkAgeDays(){ const ref=S.lastBackup||S.born||0; return ref ? (Date.now(
 function bkCheck(){
   const bar=$("bkBar"); if(!bar) return;
   let snooze=0; try{ snooze=+localStorage.getItem("dashbksnooze")||0; }catch(e){}
-  const has = S.notes.length||S.todos.length||S.countdowns.length||S.links.length>2, age=bkAgeDays();
+  const has = S.notes.length||S.journal.length||S.todos.length||S.countdowns.length||S.links.length>2, age=bkAgeDays();
   const due = !!has && age>=BK_DAYS && Date.now()>snooze;
   bar.hidden = !due;
   if(due) $("bkTxt").textContent = S.lastBackup ? "Last backup: "+Math.floor(age)+" days ago." : "No backup yet. This dashboard is "+Math.floor(age)+" days old.";
@@ -1190,6 +1442,97 @@ $("cityBtn").onclick = async ()=>{
 let undo = null, undoTimer = null;
 function toast(msg, fn){ undo = fn||null; $("toastMsg").textContent = msg; $("toast").classList.add("on"); clearTimeout(undoTimer); undoTimer = setTimeout(()=>{ $("toast").classList.remove("on"); undo=null; }, 6000); }
 function gripEl(){ const g=document.createElement("div"); g.className="grip"; g.title="Drag to reorder"; g.setAttribute("role","button"); g.setAttribute("aria-label","Drag to reorder"); return g; }
+/* ---------- Pictures in notes and journal (stored on this device in IndexedDB; synced as separate files) ---------- */
+const MAX_IMG = 8;
+const imgId = ()=> Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const cleanImgs = a=> Array.isArray(a) ? a.filter(x=>typeof x==="string" && /^[a-z0-9]{6,40}$/.test(x)).slice(0,MAX_IMG) : [];
+const imgPart = n=>{ const a=cleanImgs(n.img); return a.length ? {img:a} : {}; };
+const hasImg = n=> !!(n.img && n.img.length);
+const IMEM = new Map(), IURL = new Map();
+let _idb = null;
+function idb(){
+  return _idb || (_idb = new Promise(res=>{ try{ const q=indexedDB.open("dashimg",1); q.onupgradeneeded=()=>q.result.createObjectStore("img"); q.onsuccess=()=>res(q.result); q.onerror=()=>res(null); q.onblocked=()=>res(null); }catch(e){ res(null); } }));
+}
+async function imgPut(id,blob){
+  IMEM.set(id,blob); const db=await idb(); if(!db) return false;
+  return new Promise(r=>{ try{ const tx=db.transaction("img","readwrite"); tx.objectStore("img").put({blob,t:Date.now()},id); tx.oncomplete=()=>r(true); tx.onerror=tx.onabort=()=>r(false); }catch(e){ r(false); } });
+}
+async function imgGet(id){
+  if(IMEM.has(id)) return IMEM.get(id);
+  const db=await idb(); if(!db) return null;
+  return new Promise(r=>{ try{ const q=db.transaction("img").objectStore("img").get(id); q.onsuccess=()=>{ const v=q.result; if(v&&v.blob){ IMEM.set(id,v.blob); r(v.blob); } else r(null); }; q.onerror=()=>r(null); }catch(e){ r(null); } });
+}
+async function imgURL(id){
+  if(IURL.has(id)) return IURL.get(id);
+  const b=await imgGet(id); if(!b) return null;
+  const u=URL.createObjectURL(b); IURL.set(id,u); return u;
+}
+function usedImgs(){ return [...new Set([].concat(S.notes,S.journal).flatMap(n=>n.img||[]))]; }
+async function imgGC(){                                  // forget pictures nothing points to any more (after 2 days, so undo and sync have time)
+  const db=await idb(); if(!db) return; const used=new Set(usedImgs());
+  try{ const q=db.transaction("img","readwrite").objectStore("img").openCursor();
+    q.onsuccess=()=>{ const c=q.result; if(!c) return; if(!used.has(c.key) && c.value && Date.now()-(c.value.t||0)>172800000){ c.delete(); IMEM.delete(c.key); } c.continue(); };
+  }catch(e){}
+}
+async function compress(file){
+  let bmp; try{ bmp = await createImageBitmap(file); }catch(e){
+    bmp = await new Promise((res,rej)=>{ const im=new Image(), u=URL.createObjectURL(file); im.onload=()=>{ URL.revokeObjectURL(u); res(im); }; im.onerror=()=>rej(new Error("unreadable")); im.src=u; });
+  }
+  const W=bmp.width||bmp.naturalWidth, H=bmp.height||bmp.naturalHeight, k=Math.min(1,1600/Math.max(W,H));
+  const cv=document.createElement("canvas"); cv.width=Math.max(1,Math.round(W*k)); cv.height=Math.max(1,Math.round(H*k));
+  const cx=cv.getContext("2d"); cx.fillStyle="#fff"; cx.fillRect(0,0,cv.width,cv.height); cx.drawImage(bmp,0,0,cv.width,cv.height);
+  if(bmp.close) bmp.close();
+  return new Promise((res,rej)=> cv.toBlob(b=> b?res(b):rej(new Error("encode")), "image/jpeg", 0.85));
+}
+async function addImages(files, room){
+  const out=[]; let bad=0;
+  for(const f of files){
+    if(out.length>=room){ toast("Up to "+MAX_IMG+" pictures per entry."); break; }
+    if(!/^image\//.test(f.type)){ bad++; continue; }
+    try{ const b=await compress(f), id=imgId(); await imgPut(id,b); out.push(id); }catch(e){ bad++; }
+  }
+  if(bad) toast("Couldn't read "+bad+(bad>1?" of those files":" of those files")+" as a picture.");
+  return out;
+}
+function pickImages(cb){ const f=$("imgFile"); f.onchange=()=>{ const fl=[...f.files]; f.value=""; if(fl.length) cb(fl); }; f.click(); }
+function pastedImages(e){ return [...((e.clipboardData&&e.clipboardData.files)||[])].filter(f=>/^image\//.test(f.type)); }
+function openLb(src){ $("lbImg").src=src; $("lb").hidden=false; }
+$("lb").onclick = ()=>{ $("lb").hidden=true; $("lbImg").removeAttribute("src"); };
+document.addEventListener("keydown", e=>{ if(e.key==="Escape" && !$("lb").hidden){ e.stopImmediatePropagation(); $("lb").click(); } }, true);
+function thumbsEl(ids, onRemove){
+  const w=document.createElement("div"); w.className="thumbs";
+  ids.forEach(id=>{
+    const c=document.createElement("div"); c.className="th";
+    const im=document.createElement("img"); im.alt="Attached picture"; im.draggable=false;
+    imgURL(id).then(u=>{ if(u) im.src=u; else c.classList.add("miss"); });
+    im.onclick=()=>{ if(im.src) openLb(im.src); };
+    const x=document.createElement("button"); x.type="button"; x.className="x"; x.textContent="\u00d7"; x.title="Remove picture"; x.setAttribute("aria-label","Remove picture");
+    x.onclick=e=>{ e.stopPropagation(); onRemove(id); };
+    c.append(im,x); w.append(c);
+  });
+  return w;
+}
+const PEND = {note:[], j:[]};
+function pendDraw(kind){
+  const box = $(kind==="note"?"notePend":"jPend"); box.innerHTML="";
+  const t = thumbsEl(PEND[kind], id=>{ PEND[kind]=PEND[kind].filter(x=>x!==id); pendDraw(kind); });
+  while(t.firstChild) box.append(t.firstChild);
+}
+async function pendAdd(kind, files){ const ids=await addImages(files, MAX_IMG-PEND[kind].length); if(ids.length){ PEND[kind]=PEND[kind].concat(ids); pendDraw(kind); } }
+async function attachTo(n, files, redraw){ const ids=await addImages(files, MAX_IMG-(n.img||[]).length); if(ids.length){ n.img=(n.img||[]).concat(ids); save(); redraw(); } }
+function entryPics(n, redraw){
+  return thumbsEl(n.img||[], id=>{ n.img=(n.img||[]).filter(x=>x!==id); if(!n.img.length) delete n.img; save(); redraw(); });
+}
+function attachBtn(n, redraw){
+  const b=document.createElement("button"); b.type="button"; b.className="attachx"; b.textContent="\ud83d\udcce"; b.title="Add picture"; b.setAttribute("aria-label","Add picture");
+  b.onclick=()=>pickImages(fl=>attachTo(n,fl,redraw)); return b;
+}
+$("noteAttach").onclick = ()=>pickImages(fl=>pendAdd("note",fl));
+$("jAttach").onclick = ()=>pickImages(fl=>pendAdd("j",fl));
+$("noteIn").addEventListener("paste", e=>{ const f=pastedImages(e); if(f.length){ e.preventDefault(); pendAdd("note",f); } });
+$("jIn").addEventListener("paste", e=>{ const f=pastedImages(e); if(f.length){ e.preventDefault(); pendAdd("j",f); } });
+setTimeout(()=>{ try{ imgGC(); }catch(e){} }, 20000);
+
 function renderNotes(){
   const box = $("noteList"); box.innerHTML="";
   const qEl=$("noteQ"), q=qEl.value.trim().toLowerCase();
@@ -1205,20 +1548,21 @@ function renderNotes(){
     if(t.contentEditable!=="plaintext-only") t.contentEditable="true";
     t.textContent = n.text;
     const read = ()=> t.innerText.replace(/\u00a0/g," ").trim();
-    t.oninput = ()=>{ clearTimeout(t._d); t._d = setTimeout(()=>{ const v=read(); if(v){ n.text=v; save(); } }, 500); };
+    t.oninput = ()=>{ clearTimeout(t._d); t._d = setTimeout(()=>{ const v=read(); if(v||hasImg(n)){ n.text=v; save(); } }, 500); };
     t.onblur = ()=>{
       clearTimeout(t._d);
       const v = read();
-      if(!v){ t.textContent = n.text; return; }
+      if(!v && !hasImg(n)){ t.textContent = n.text; return; }
       if(v!==n.text){ n.text=v; save(); }
     };
     t.onkeydown = e=>{ if(e.key==="Escape" || ((e.ctrlKey||e.metaKey) && e.key==="Enter")){ e.preventDefault(); t.blur(); } };
+    t.onpaste = e=>{ const f=pastedImages(e); if(f.length){ e.preventDefault(); attachTo(n,f,renderNotes); } };
     const w = document.createElement("div"); w.className="when";
-    w.textContent = new Date(n.t).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+    w.textContent = new Date(n.t).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}); w.append(" ", attachBtn(n,renderNotes));
     const done = document.createElement("button"); done.className="small done"; done.textContent="Done";
     done.onpointerdown = e=>e.preventDefault();      // keep focus until the click lands
     done.onclick = ()=>t.blur();
-    body.append(t,w,done);
+    body.append(t,entryPics(n,renderNotes),w,done);
     const d = document.createElement("button"); d.className="del"; d.textContent="\u00d7"; d.title="Delete"; d.setAttribute("aria-label","Delete note");
     d.onclick = ()=>{
       const idx = S.notes.indexOf(n); if(idx<0) return;
@@ -1231,14 +1575,58 @@ function renderNotes(){
   });
 }
 function addNote(){
-  const v = $("noteIn").value.trim(); if(!v) return;
-  S.notes.splice(S.notes.filter(x=>x.pin).length,0,{id:Date.now(), t:Date.now(), text:v});
-  $("noteIn").value=""; save(); renderNotes(); formToggle($("noteToggle"),$("noteForm"),$("noteIn"),false);
+  const v = $("noteIn").value.trim(); if(!v && !PEND.note.length) return;
+  S.notes.splice(S.notes.filter(x=>x.pin).length,0,{id:Date.now(), t:Date.now(), text:v, ...(PEND.note.length?{img:PEND.note.slice()}:{})});
+  $("noteIn").value=""; PEND.note=[]; pendDraw("note"); save(); renderNotes(); formToggle($("noteToggle"),$("noteForm"),$("noteIn"),false);
 }
 $("noteQ").oninput = ()=>renderNotes();
 $("noteToggle").onclick = ()=>formToggle($("noteToggle"),$("noteForm"),$("noteIn"));
 $("noteAdd").onclick = addNote;
 $("noteIn").onkeydown = e=>{ if((e.ctrlKey||e.metaKey) && e.key==="Enter"){ e.preventDefault(); addNote(); } };
+/* ---------- Journal (like notes, but newest first and always closed on load) ---------- */
+function renderJournal(){
+  const box = $("jList"); box.innerHTML="";
+  const qEl=$("jQ"), q=qEl.value.trim().toLowerCase();
+  $("jCount").textContent = S.journal.length ? "("+S.journal.length+")" : "";
+  qEl.hidden = !(S.journal.length>=4 || q);
+  if(!S.journal.length){ box.innerHTML = '<div class="note" style="margin-top:6px">No entries yet.</div>'; return; }
+  if(q && !S.journal.some(n=>n.text.toLowerCase().includes(q))){ box.innerHTML = '<div class="note" style="margin-top:6px">No entries match \u201c'+esc(qEl.value.trim())+'\u201d.</div>'; return; }
+  S.journal.forEach(n=>{
+    if(q && !n.text.toLowerCase().includes(q)) return;
+    const row = document.createElement("div"); row.className="ni";
+    const body = document.createElement("div"); body.className="body";
+    const t = document.createElement("div"); t.className="nt";
+    try{ t.contentEditable="plaintext-only"; }catch(e){}
+    if(t.contentEditable!=="plaintext-only") t.contentEditable="true";
+    t.textContent = n.text;
+    const read = ()=> t.innerText.replace(/\u00a0/g," ").trim();
+    t.oninput = ()=>{ clearTimeout(t._d); t._d = setTimeout(()=>{ const v=read(); if(v||hasImg(n)){ n.text=v; save(); } }, 500); };
+    t.onblur = ()=>{ clearTimeout(t._d); const v=read(); if(!v && !hasImg(n)){ t.textContent=n.text; return; } if(v!==n.text){ n.text=v; save(); } };
+    t.onkeydown = e=>{ if(e.key==="Escape" || ((e.ctrlKey||e.metaKey) && e.key==="Enter")){ e.preventDefault(); t.blur(); } };
+    t.onpaste = e=>{ const f=pastedImages(e); if(f.length){ e.preventDefault(); attachTo(n,f,renderJournal); } };
+    const w = document.createElement("div"); w.className="when";
+    w.textContent = new Date(n.t).toLocaleString([], {weekday:"short",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}); w.append(" ", attachBtn(n,renderJournal));
+    const done = document.createElement("button"); done.className="small done"; done.textContent="Done";
+    done.onpointerdown = e=>e.preventDefault(); done.onclick = ()=>t.blur();
+    body.append(w,t,entryPics(n,renderJournal),done);
+    const d = document.createElement("button"); d.className="del"; d.textContent="\u00d7"; d.title="Delete"; d.setAttribute("aria-label","Delete entry");
+    d.onclick = ()=>{
+      const idx = S.journal.indexOf(n); if(idx<0) return;
+      S.journal.splice(idx,1); save(); renderJournal(); toast("Entry deleted", ()=>{ S.journal.splice(Math.min(idx,S.journal.length),0,n); save(); renderJournal(); });
+    };
+    row.append(body,d); box.append(row);
+  });
+}
+function addJournal(){
+  const v = $("jIn").value.trim(); if(!v && !PEND.j.length) return;
+  S.journal.unshift({id:Date.now(), t:Date.now(), text:v, ...(PEND.j.length?{img:PEND.j.slice()}:{})});
+  $("jIn").value=""; PEND.j=[]; pendDraw("j"); save(); renderJournal(); formToggle($("jToggle"),$("jForm"),$("jIn"),false);
+}
+$("jQ").oninput = ()=>renderJournal();
+$("jToggle").onclick = ()=>formToggle($("jToggle"),$("jForm"),$("jIn"));
+$("jAdd").onclick = addJournal;
+$("jIn").onkeydown = e=>{ if((e.ctrlKey||e.metaKey) && e.key==="Enter"){ e.preventDefault(); addJournal(); } };
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden && !S.collapsed.journal){ S.collapsed.journal=true; applyCollapse(); } });   // leaving the tab closes it
 $("undoBtn").onclick = ()=>{ if(!undo) return; const f=undo; undo=null; f(); $("toast").classList.remove("on"); };
 
 /* ---------- Checklist ---------- */
@@ -1291,7 +1679,7 @@ $("clearDone").onclick = ()=>{
 window.addEventListener("hashchange", ()=>{ if(/cfg=/.test(location.hash)) location.reload(); });
 
 /* ---------- Collapsible sections ---------- */
-const SECS = ["markets","links","countdowns","weather","notes","tasks"];
+const SECS = ["markets","links","countdowns","weather","habits","notes","tasks","journal"];
 function applyCollapse(){
   document.querySelectorAll(".card[data-sec]").forEach(c=>{
     const k=c.dataset.sec, off=!!S.collapsed[k];
@@ -1410,20 +1798,24 @@ const reorder = (arr,order)=> order.map(i=>arr[i]);
 sortable($("tiles"),    {item:"a.tile",   grid:true, apply:o=>{ S.tiles=reorder(S.tiles,o); save(); renderTiles(); }});
 sortable($("links"),    {item:"a.bigbtn",            apply:o=>{ S.links=reorder(S.links,o); save(); renderLinks(); }});
 sortable($("noteList"), {item:".ni", handle:".grip", apply:o=>{ S.notes=reorder(S.notes,o); save(); renderNotes(); }});
+sortable($("habList"), {item:".hb", handle:".grip", apply:o=>{ S.habits=reorder(S.habits,o); save(); renderHabits(); }});
 sortable($("todoList"), {item:".ti", handle:".grip", apply:o=>{ S.todos=reorder(S.todos,o); save(); renderTodos(); }});
 
 /* ---------- Backup (export / import a file) ---------- */
 function bkMsg(t,bad){ const m=$("bkMsg"); m.textContent=t; m.className="drvs"+(bad?" bad":" ok"); }
 function bkInfo(){ bkMsg("Last backup: "+(S.lastBackup ? new Date(S.lastBackup).toLocaleDateString([], {month:"short",day:"numeric",year:"numeric"}) : "never")+". Saves your notes, checklist, links, tickers and countdowns to a file."); }
-function doBackup(){
+const blobData = b=> new Promise(res=>{ const f=new FileReader(); f.onload=()=>res(f.result); f.onerror=()=>res(null); f.readAsDataURL(b); });
+async function doBackup(){
   S.lastBackup = Date.now(); save();
   const o = JSON.parse(payload()); o._app="my-dashboard-backup"; o._saved=new Date().toISOString();
+  const imgs = {}; for(const id of usedImgs()){ const b=await imgGet(id); const d=b&&await blobData(b); if(d) imgs[id]=d; }
+  const nimg = Object.keys(imgs).length; if(nimg) o._images = imgs;
   const a=document.createElement("a"), d=new Date(), z=n=>String(n).padStart(2,"0");
   a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:"application/json"}));
   a.download="dashboard-backup-"+d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+".json";
   document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),8000);
   try{ bkCheck(); }catch(e){}
-  bkMsg("Backup saved today: "+S.notes.length+" notes, "+S.todos.length+" checklist items, "+S.links.length+" links, "+S.tiles.length+" tickers, "+S.countdowns.length+" countdowns.");
+  bkMsg("Backup saved today: "+S.notes.length+" notes, "+S.journal.length+" journal entries, "+S.todos.length+" checklist items, "+S.links.length+" links, "+S.tiles.length+" tickers, "+S.countdowns.length+" countdowns"+(nimg?", "+nimg+" pictures":"")+".");
 }
 $("bkExport").onclick = doBackup;
 $("bkImport").onclick = ()=> $("bkFile").click();
@@ -1431,16 +1823,19 @@ $("bkFile").onchange = async ()=>{
   const f=$("bkFile").files[0]; $("bkFile").value=""; if(!f) return;
   let r; try{ r=JSON.parse(await f.text()); }catch(e){ r=null; }
   const arr=k=>Array.isArray(r&&r[k]);
-  if(!r || typeof r!=="object" || !(arr("notes")||arr("todos")||arr("links")||arr("tiles"))){ bkMsg("That file isn't a dashboard backup.",1); return; }
-  const n=arr("notes")?r.notes.length:0, t=arr("todos")?r.todos.length:0, l=arr("links")?r.links.length:0, k=arr("tiles")?r.tiles.length:0, cdn=arr("countdowns")?r.countdowns.length:0;
-  if(!confirm("Replace this dashboard with the backup?\n\n"+n+" notes, "+t+" checklist items, "+l+" links, "+k+" tickers, "+cdn+" countdowns.\n\nThis replaces what is here now, and your Drive copy too if sync is on.")) return;
-  adoptState(r); save(); bkMsg("Backup restored.");
+  if(!r || typeof r!=="object" || !(arr("notes")||arr("journal")||arr("todos")||arr("links")||arr("tiles"))){ bkMsg("That file isn't a dashboard backup.",1); return; }
+  const n=arr("notes")?r.notes.length:0, jn=arr("journal")?r.journal.length:0, t=arr("todos")?r.todos.length:0, l=arr("links")?r.links.length:0, k=arr("tiles")?r.tiles.length:0, cdn=arr("countdowns")?r.countdowns.length:0;
+  if(!confirm("Replace this dashboard with the backup?\n\n"+n+" notes, "+jn+" journal entries, "+t+" checklist items, "+l+" links, "+k+" tickers, "+cdn+" countdowns.\n\nThis replaces what is here now, and your Drive copy too if sync is on.")) return;
+  let ri=0; const im=r._images;
+  if(im && typeof im==="object") for(const id of Object.keys(im)){ const d=im[id]; if(!/^[a-z0-9]{6,40}$/.test(id) || typeof d!=="string" || !/^data:image\//.test(d)) continue; try{ await imgPut(id, await (await fetch(d)).blob()); ri++; }catch(e){} }
+  adoptState(r); save(); bkMsg("Backup restored."+(ri?" "+ri+" pictures restored.":""));
 };
 
 /* ---------- Google Drive sync (one small file in this app's private Drive folder) ---------- */
 const GOOGLE_CLIENT_ID = "1049844591881-a9po8bc277jc3mh2ugaedqclnitb55fk.apps.googleusercontent.com";   // built in, so every browser is already set up (not a secret)
 const GOOGLE_ACCOUNT = "jlauer22@gmail.com";   // preselects this Google account so it never asks which one
 const DRV = {tok:null, exp:0, fileId:null, st:"off", msg:"", last:0, busy:false, again:false, defer:false, tc:null, tcCid:"", pend:null, cool:0};
+DRV.imgOk = new Set();
 const lsGet = k=>{ try{ return localStorage.getItem(k)||""; }catch(e){ return ""; } };
 const lsSet = (k,v)=>{ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} };
 const cid = ()=> lsGet("dashcid") || GOOGLE_CLIENT_ID;
@@ -1514,14 +1909,17 @@ function adoptState(r){
   const str = v=> typeof v==="string";
   S.tiles = Array.isArray(S.tiles) ? S.tiles.filter(t=>t&&str(t.l)&&str(t.s)&&t.s) : [];
   if(!S.tiles.length) S.tiles = DEF.tiles.map(t=>({...t}));
-  S.notes = Array.isArray(S.notes) ? S.notes.filter(n=>n&&str(n.text)).map((n,i)=>({id:n.id||Date.now()+i, t:+n.t||Date.now(), text:n.text, ...(n.pin?{pin:true}:{})})) : [];
+  S.notes = Array.isArray(S.notes) ? S.notes.filter(n=>n&&str(n.text)).map((n,i)=>({id:n.id||Date.now()+i, t:+n.t||Date.now(), text:n.text, ...imgPart(n), ...(n.pin?{pin:true}:{})})) : [];
+  S.journal = Array.isArray(S.journal) ? S.journal.filter(n=>n&&str(n.text)).map((n,i)=>({id:n.id||Date.now()+i, t:+n.t||Date.now(), text:n.text, ...imgPart(n)})) : [];
   S.todos = Array.isArray(S.todos) ? S.todos.filter(t=>t&&str(t.text)).map((t,i)=>({id:t.id||Date.now()+i, text:t.text, done:!!t.done})) : [];
   S.links = Array.isArray(S.links) ? S.links.filter(l=>l&&str(l.n)&&str(l.u)).map(l=>({...l})) : oldLinks;
   fixCities();
   S.countdowns = Array.isArray(S.countdowns) ? S.countdowns.filter(c=>c&&str(c.n)&&isFinite(c.t)).map((c,i)=>({id:c.id||Date.now()+i, n:c.n, t:+c.t, allDay:!!c.allDay, ...(c.rep?{rep:true}:{})})) : [];
+  S.habits = Array.isArray(S.habits) ? S.habits.filter(h=>h&&str(h.n)&&h.n.trim()).slice(0,12).map((h,i)=>({id:h.id||Date.now()+i, n:h.n.trim().slice(0,40), d:cleanDays(h.d)})) : [];
+  S.layout = normLayout(S.layout);
   S.bday = okBday(r.bday) ? r.bday : (okBday(oldBday) ? oldBday : "");
   save(true);
-  renderLinks(); renderNotes(); renderTodos(); renderTiles(); renderCds(); try{ lifeTick(true); }catch(e){} try{ bkCheck(); }catch(e){}
+  renderLinks(); renderNotes(); renderJournal(); renderTodos(); renderTiles(); renderCds(); try{ renderHabits(); lifeTick(true); applyLayout(); }catch(e){} try{ bkCheck(); }catch(e){}
   if(JSON.stringify(S.tiles)!==oldTiles) loadPrices();
   if(JSON.stringify(S.cities)!==oldCities){ renderWTabs(); loadWeather(true); }
 }
@@ -1544,14 +1942,15 @@ async function drvSync(interactive){
       const rts = +rem.ts||0, lts = +S.ts||0;
       let cloud = rts>lts;
       if(!lsGet("dashseen") && rts){                      // first time this device meets the Drive copy: never silently overwrite it
-        if(S.notes.length||S.todos.length) cloud = confirm("Your Drive has a saved dashboard. Press OK to use it (replaces what's on this device) or Cancel to overwrite Drive with this device's notes and checklist.");
+        if(S.notes.length||S.journal.length||S.todos.length) cloud = confirm("Your Drive has a saved dashboard. Press OK to use it (replaces what's on this device) or Cancel to overwrite Drive with this device's notes and checklist.");
         else cloud = true;
         if(!cloud){ S.ts=Date.now(); save(true); }
       }
       if(cloud){ if(!applyRemote(rem)) { DRV.st="ok"; DRV.msg="Waiting for you to finish typing…"; return; } }
       else if((+S.ts||0) > rts) await drvPut();
     }
-    DRV.st="ok"; DRV.msg=""; DRV.last=Date.now(); lsSet("dashdrive","1"); lsSet("dashseen","1");
+    let imsg=""; try{ imsg = await drvImages(); }catch(e){ if(e.auth) throw e; imsg="Pictures didn't sync ("+(e.message||e)+")."; }
+    DRV.st="ok"; DRV.msg=imsg; DRV.last=Date.now(); lsSet("dashdrive","1"); lsSet("dashseen","1");
   }catch(e){
     if(e.auth){ DRV.st="auth"; DRV.msg=e.detail&&e.detail!=="auth"?e.detail:""; }
     else { DRV.st="err"; DRV.msg=e.message||String(e); }
@@ -1559,6 +1958,32 @@ async function drvSync(interactive){
     DRV.busy=false; drvUi();
     if(DRV.again){ DRV.again=false; setTimeout(()=>drvSync(false),500); }
   }
+}
+async function drvImages(){
+  const todo = usedImgs().filter(id=>!DRV.imgOk.has(id)); if(!todo.length) return "";
+  const remote = new Map(); let tok="";
+  do{
+    const j = await (await dfetch("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name)&q="+encodeURIComponent("trashed=false")+(tok?"&pageToken="+encodeURIComponent(tok):""))).json();
+    (j.files||[]).forEach(f=>{ if(/^img-/.test(f.name)) remote.set(f.name,f.id); }); tok=j.nextPageToken||"";
+  }while(tok);
+  let got=0, wait=0;
+  for(const id of todo){
+    const name="img-"+id+".jpg", have=await imgGet(id), rid=remote.get(name);
+    try{
+      if(have && rid) DRV.imgOk.add(id);
+      else if(have){
+        const bd="dashi"+Date.now()+Math.random().toString(36).slice(2,6), meta=JSON.stringify({name,parents:["appDataFolder"],mimeType:"image/jpeg"});
+        await dfetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+bd},
+          body:new Blob(["--"+bd+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+meta+"\r\n--"+bd+"\r\nContent-Type: image/jpeg\r\n\r\n", have, "\r\n--"+bd+"--"])});
+        DRV.imgOk.add(id);
+      }else if(rid){
+        const b=await (await dfetch("https://www.googleapis.com/drive/v3/files/"+rid+"?alt=media")).blob();
+        await imgPut(id,new Blob([b],{type:"image/jpeg"})); DRV.imgOk.add(id); got++;
+      }else wait++;
+    }catch(e){ if(e.auth) throw e; wait++; }
+  }
+  if(got){ renderNotes(); renderJournal(); }
+  return wait ? wait+" picture"+(wait>1?"s":"")+" not synced yet." : "";
 }
 function drvUi(){
   const b=$("driveBtn"), st=DRV.st, on=wantDrive();
@@ -1614,7 +2039,7 @@ drvUi();
 
 /* go */
 setInterval(()=>{ if(!document.hidden) refreshAlerts(); }, 600000);
-mktTick(); applyCollapse(); renderLinks(); renderTiles(); renderNotes(); renderTodos(); renderCds(); bkCheck(); lifeTick(true); renderWTabs(); loadWeather();
+applyLayout(); mktTick(); applyCollapse(); renderLinks(); renderTiles(); renderNotes(); renderJournal(); renderTodos(); renderCds(); renderHabits(); bkCheck(); lifeTick(true); renderWTabs(); loadWeather();
 cryptoTick().then(fastLoop); setInterval(()=>{ if(!document.hidden) cryptoTick(); }, CRYPTO_MS);
 setInterval(()=>loadWeather(true), 15*60*1000);
 </script>
