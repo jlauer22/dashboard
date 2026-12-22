@@ -328,6 +328,36 @@
   .links .addlink,.links>.note{grid-column:1/-1}
   .bigbtn{min-width:0} .bigbtn .bt{min-width:0;flex:1}
   @media(max-width:600px){.links:not(.editing) .arrow{display:none}.links:not(.editing) .bigbtn{padding-left:8px;padding-right:8px;gap:8px}}
+
+  /* inline forms (tickers, links) */
+  .inl{display:flex;flex-direction:column;gap:8px;margin-top:8px;padding:10px;border:1px solid rgba(0,229,255,.35);border-radius:6px;background:var(--inset)}
+  .inl-t{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  .inl label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--dim)}
+  .inl input{font:inherit;font-size:14px;color:var(--text);padding:7px 9px;min-height:38px}
+  .inl-e{color:var(--down);font-size:12.5px} .inl-e[hidden]{display:none}
+  .inl-b{display:flex;gap:8px} .inl-b button{min-height:36px;padding:0 16px}
+  /* notes: pin + search */
+  #noteQ{width:100%;margin:0 0 6px;font:inherit;font-size:14px;padding:7px 10px;min-height:36px} #noteQ[hidden]{display:none}
+  .ni .pin{flex:none;border:none;background:none;color:var(--dim);font-size:17px;line-height:1;width:34px;min-height:34px;padding:0;align-self:flex-start} .ni .pin:hover{color:var(--accent);box-shadow:none}
+  .ni.pinned .pin{color:var(--accent);text-shadow:0 0 8px rgba(0,229,255,.55)}
+  .ni.pinned{box-shadow:inset 2px 0 0 var(--accent)}
+  #noteList.filtering .grip{display:none}
+  /* countdowns: repeat, edit, soon */
+  .cdrep{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);cursor:pointer} .cdrep input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--accent)}
+  .cd .ed{flex:none;border:none;background:none;color:var(--dim);font-size:15px;line-height:1;width:30px;min-height:34px;padding:0} .cd .ed:hover{color:var(--accent);box-shadow:none}
+  .cd.soon .cdt{color:#ffcf5a} .cd.soon{box-shadow:inset 2px 0 0 #ffcf5a;padding-left:8px}
+  .cd .cdt{max-width:52%}
+  /* weather alerts + outlook */
+  #wxAl:empty{display:none} #wxAl{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
+  .al{border:1px solid var(--line);border-radius:4px;background:var(--inset);font-size:12.5px;line-height:1.35}
+  .al summary{cursor:pointer;padding:5px 8px;list-style:none;display:flex;gap:6px;align-items:baseline} .al summary::-webkit-details-marker{display:none}
+  .al summary b{font-weight:600} .al summary span{color:var(--dim);font-size:11.5px}
+  .al .adesc{padding:2px 8px 8px;color:var(--text);font-size:12px;white-space:pre-line}
+  .al.hi{border-color:rgba(255,77,109,.6);box-shadow:inset 2px 0 0 var(--down)} .al.hi summary b{color:var(--down)}
+  .al.mid{border-color:rgba(255,207,90,.5);box-shadow:inset 2px 0 0 #ffcf5a} .al.mid summary b{color:#ffcf5a}
+  .al.lo{box-shadow:inset 2px 0 0 var(--accent)} .al.lo summary b{color:var(--accent)}
+  .wtab .wa{margin-left:4px;font-size:10px} .wtab .wa.hi{color:var(--down)} .wtab .wa.mid{color:#ffcf5a} .wtab .wa.lo{color:var(--accent)}
+  .ch-top .tv{font-size:12px}
 </style>
 </head>
 <body>
@@ -343,7 +373,7 @@
   <div class="cbody">
     <div class="tiles" id="tiles"></div>
     <div class="chart" id="chart" hidden>
-      <div class="ch-top"><b id="chName"></b><span id="chPx" class="ch-px"></span><span id="chChg"></span><span class="ch-sp"></span><a id="chYahoo" class="ch-y" target="_blank" rel="noopener">Yahoo &#8599;</a><button id="chClose" class="small" aria-label="Close chart">&times;</button></div>
+      <div class="ch-top"><b id="chName"></b><span id="chPx" class="ch-px"></span><span id="chChg"></span><span class="ch-sp"></span><a id="chTv" class="ch-y tv" target="_blank" rel="noopener" title="Open this symbol on TradingView">TV &#8599;</a><a id="chYahoo" class="ch-y" target="_blank" rel="noopener">Yahoo &#8599;</a><button id="chClose" class="small" aria-label="Close chart">&times;</button></div>
       <div class="ch-grid">
         <div class="ch-pane"><div class="ch-pt"><span>1D</span><span class="ch-pc" id="chPcd"></span></div><svg id="chSvgd" viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label="1D candlestick chart"></svg><div class="ch-ax"><span id="chAd"></span><span id="chBd"></span></div></div>
         <div class="ch-pane"><div class="ch-pt"><span>1W</span><span class="ch-pc" id="chPcw"></span></div><svg id="chSvgw" viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label="1W candlestick chart"></svg><div class="ch-ax"><span id="chAw"></span><span id="chBw"></span></div></div>
@@ -369,7 +399,7 @@
 
     <section class="card" data-sec="weather">
       <h2><button class="tg" type="button" aria-expanded="true"><span class="chev">&#9662;</span> Weather</button><span class="acts"><button id="cityBtn" class="small" title="Change the selected location">Change</button></span></h2>
-      <div class="cbody"><div class="wtabs" id="wtabs"></div><div id="wx">Loading…</div></div>
+      <div class="cbody"><div class="wtabs" id="wtabs"></div><div id="wxAl"></div><div id="wx">Loading…</div></div>
     </section>
     <section class="card" data-sec="countdowns">
       <h2><button class="tg" type="button" aria-expanded="true"><span class="chev">&#9662;</span> Countdowns</button><span class="acts"><button id="cdToggle" class="small" aria-expanded="false">+ Add</button></span></h2>
@@ -377,6 +407,7 @@
         <div class="cdadd" id="cdForm" hidden>
           <input id="cdName" type="text" placeholder="Event name…" autocomplete="off" enterkeyhint="done" maxlength="80">
           <div class="cdrow"><input id="cdDate" type="date" aria-label="Date"><input id="cdTime" type="time" aria-label="Time (optional)" title="Time (optional)"><button id="cdAdd">Save</button></div>
+          <label class="cdrep"><input type="checkbox" id="cdRep"> Repeat every year (birthdays, anniversaries)</label>
         </div>
         <div id="cdList"></div>
       </div>
@@ -391,6 +422,7 @@
         <textarea id="noteIn" rows="2" placeholder="Jot something down…"></textarea>
         <button id="noteAdd">Save</button>
       </div>
+      <input id="noteQ" type="search" placeholder="Search notes…" aria-label="Search notes" autocomplete="off" hidden>
       <div id="noteList"></div>
     </div>
   </section>
@@ -594,6 +626,19 @@ function fmtP(n){
   return n.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
 }
 const yurl = sym => "https://finance.yahoo.com/quote/"+encodeURIComponent(sym);
+const SYM_HINT = "TSLA, ^GSPC, BTC-USD, GC=F";
+function tickerForm(t){
+  inlineForm($("tiles"), t?"Edit ticker":"Add ticker", [{k:"s",label:"Symbol, exactly as on finance.yahoo.com",ph:SYM_HINT,max:30},{k:"l",label:"Label shown on the tile (optional)",ph:"auto",max:12}], t?{s:t.s,l:t.l}:{}, v=>{
+    if(!v.s) return "Enter a symbol (for example "+SYM_HINT+").";
+    const l=(v.l||v.s.replace(/^\^/,"").replace(/-USD$/,"").replace(/=F$/,"").replace(/\.NYB$/,"").toUpperCase()).slice(0,12);
+    const idx = t ? S.tiles.indexOf(t) : -1;
+    if(t && idx<0) return "That ticker changed in the meantime. Close this and try again.";
+    if(S.tiles.some((x,i)=>i!==idx && x.l.toLowerCase()===l.toLowerCase())) return "Another tile already uses the label \""+l+"\". Pick a different label.";
+    const nt={l, s:v.s}; if(t && t.cg && t.s===nt.s) nt.cg=t.cg;
+    if(t) S.tiles[idx]=nt; else S.tiles.push(nt);
+    save(); renderTiles(); loadPrices();
+  });
+}
 const TDOT = {"BTC-USD":"#f7931a","ETH-USD":"#4f86ff","GC=F":"#8f7222","^GSPC":"#b8404c","DX-Y.NYB":"#2ee66b","SI=F":"#8b929c"}; // quick-glance colour markers, keyed by Yahoo symbol
 function renderTiles(){
   if(SORTING) return;
@@ -618,22 +663,15 @@ function renderTiles(){
       else if(act==="l"&&i>0){ [S.tiles[i-1],S.tiles[i]]=[S.tiles[i],S.tiles[i-1]]; }
       else if(act==="r"&&i<S.tiles.length-1){ [S.tiles[i+1],S.tiles[i]]=[S.tiles[i],S.tiles[i+1]]; }
       else if(act==="e"){
-        const l = prompt("Label shown on the tile:", t.l); if(l===null||!l.trim()) return;
-        const s2 = prompt("Symbol exactly as on finance.yahoo.com (e.g. TSLA, ^GSPC, BTC-USD, GC=F):", t.s); if(s2===null||!s2.trim()) return;
-        const nt = {l:l.trim(), s:s2.trim()}; if(t.cg && t.s===nt.s) nt.cg=t.cg;
-        S.tiles[i] = nt;
+        tickerForm(t); return;
       }
-      save(); renderTiles(); if(act==="e") loadPrices();
+      save(); renderTiles();
     });
     box.append(a);
   });
   S.tiles.forEach(t=>{ const d=P[t.l.toLowerCase()]; if(d && d.p!=null) prevP[t.l.toLowerCase()]={p:d.p, s:fmtP(d.p)}; });
   const add = document.createElement("button"); add.className="tile addtile"; add.textContent="+ Add";
-  add.onclick = ()=>{
-    const s2 = prompt("Symbol exactly as on finance.yahoo.com (e.g. TSLA, ^GSPC, BTC-USD, GC=F):"); if(!s2||!s2.trim()) return;
-    const l = prompt("Label shown on the tile:", s2.trim().replace(/^\^/,"").replace(/-USD$/,"").toUpperCase()); if(!l||!l.trim()) return;
-    S.tiles.push({l:l.trim(), s:s2.trim()}); save(); renderTiles(); loadPrices();
-  };
+  add.onclick = ()=>tickerForm(null);
   box.append(add);
   try{ chartHead(); staleTick(); }catch(e){}
 }
@@ -715,9 +753,13 @@ function render(okN, tried){
 }
 let lastCrypto = 0;
 async function cryptoTick(){ await loadCrypto(); lastCrypto = Date.now(); if(!editing) renderTiles(); }
+let lastAct = Date.now(), wasIdle = false;
+const IDLE_MS = 120000, IDLE_REFRESH = 15000;           // no touches for 2 minutes -> refresh every 15s instead of 3s (saves battery)
+["pointerdown","pointermove","keydown","scroll","touchstart"].forEach(ev=>addEventListener(ev,()=>{ lastAct=Date.now(); if(wasIdle){ wasIdle=false; if(!document.hidden) loadPrices(); } },{passive:true,capture:true}));
 async function fastLoop(){
   if(!document.hidden) { try{ await loadPrices(); }catch(e){} }
-  setTimeout(fastLoop, delayMs);
+  wasIdle = Date.now()-lastAct > IDLE_MS;
+  setTimeout(fastLoop, wasIdle ? Math.max(delayMs, IDLE_REFRESH) : delayMs);
 }
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ delayMs = FAST_MS; loadPrices(); cryptoTick(); } });
 $("refreshBtn").onclick = ()=>{ delayMs = FAST_MS; cryptoTick().then(loadPrices); };
@@ -744,11 +786,13 @@ async function fetchCandles(sym, p){
   if(pts.length<2) throw new Error("no data yet");
   return {pts, prev: p.id==="d" ? (r.meta&&(r.meta.chartPreviousClose??r.meta.previousClose)) : null};
 }
+const TVSYM = {"^GSPC":"SP:SPX","^NDX":"NASDAQ:NDX","DX-Y.NYB":"TVC:DXY","GC=F":"COMEX:GC1!","SI=F":"COMEX:SI1!","BTC-USD":"COINBASE:BTCUSD","ETH-USD":"COINBASE:ETHUSD","VOO":"AMEX:VOO","NVDA":"NASDAQ:NVDA"};
+const tvUrl = sym => "https://www.tradingview.com/chart/?symbol="+encodeURIComponent(TVSYM[sym] || sym.replace(/^\^/,"").replace(/-USD$/,"USD").replace(/=F$/,"1!"));
 function chartTile(){ return S.tiles.find(t=>t.s===chartSym); }
 function chartHead(){
   if(!chartSym) return;
   const t=chartTile(); if(!t){ chartClose(); return; }
-  const d=P[key(t)]||{}; $("chName").textContent=t.l; $("chYahoo").href=yurl(t.s);
+  const d=P[key(t)]||{}; $("chName").textContent=t.l; $("chYahoo").href=yurl(t.s); $("chTv").href=tvUrl(t.s);
   $("chPx").textContent = fmtP(d.p);
   const c=d.c, e=$("chChg"); e.textContent = c==null?"":(c>0?"+":"")+c.toFixed(2)+"%"; e.className = "ch-c"+(c>0?" up":c<0?" down":"");
 }
@@ -835,21 +879,37 @@ function cdParts(from,to){                                   // calendar-correct
 }
 function cdFmt(p){ const o=[]; let on=false; [["mo",p.mo],["d",p.d],["h",p.h],["m",p.mi],["s",p.s]].forEach(([u,v])=>{ if(v||on||u==="s"){ on=true; o.push(v+u); } }); return o.join(" "); }
 function cdAgo(from,to){ const p=cdParts(from,to); return p.mo?p.mo+"mo ago":p.d?p.d+"d ago":p.h?p.h+"h ago":p.mi?p.mi+"m ago":"just now"; }
-function cdState(c,now){ const t=new Date(c.t); if(t>now) return "up"; return (c.allDay && t.toDateString()===now.toDateString()) ? "today" : "over"; }
-function cdWhen(c){ const t=new Date(c.t), d=t.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric",year:"numeric"}); return c.allDay ? d : d+" · "+t.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}); }
+function cdT(c,now){                                          // target time in ms; repeating events roll to their next occurrence
+  if(!c.rep) return c.t;
+  const b=new Date(c.t), at=y=>new Date(y,b.getMonth(),b.getDate(),b.getHours(),b.getMinutes(),0,0).getTime();
+  const sod=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+  let y=now.getFullYear(); if(c.allDay ? at(y)<sod : at(y)<=now.getTime()) y++;
+  return at(y);
+}
+function cdState(c,now){ const ms=cdT(c,now), t=new Date(ms); if(ms>now) return "up"; return (c.allDay && t.toDateString()===now.toDateString()) ? "today" : "over"; }
+function cdSoon(c,now){ const d=cdT(c,now)-now; return d>0 && d<864e5; }
+function cdWhen(c,now){ const t=new Date(cdT(c,now||new Date())), d=t.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric",year:"numeric"}); return (c.allDay ? d : d+" \u00b7 "+t.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}))+(c.rep?" \u00b7 yearly":""); }
+let cdEditId = null;
+function cdReset(){ cdEditId=null; $("cdName").value=""; $("cdDate").value=""; $("cdTime").value=""; $("cdRep").checked=false; $("cdAdd").textContent="Save"; }
+function cdOpen(c){
+  cdEditId=c.id; const d=new Date(c.t), z=n=>String(n).padStart(2,"0");
+  $("cdName").value=c.n; $("cdDate").value=d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()); $("cdTime").value=c.allDay?"":z(d.getHours())+":"+z(d.getMinutes()); $("cdRep").checked=!!c.rep;
+  formToggle($("cdToggle"),$("cdForm"),$("cdName"),true);
+}
 function renderCds(){
   const box=$("cdList"); box.innerHTML=""; const now=new Date();
   if(!S.countdowns.length){ box.innerHTML='<div class="note" style="margin-top:8px">No countdowns yet.</div>'; return; }
   const up=[], over=[]; S.countdowns.forEach(c=>(cdState(c,now)==="over"?over:up).push(c));
-  up.sort((a,b)=>a.t-b.t); over.sort((a,b)=>b.t-a.t);
+  up.sort((a,b)=>cdT(a,now)-cdT(b,now)); over.sort((a,b)=>cdT(b,now)-cdT(a,now));
   [...up,...over].forEach(c=>{
-    const st=cdState(c,now), row=document.createElement("div"); row.className="cd"+(st==="up"?"":" "+st); row.dataset.id=c.id; row.dataset.st=st;
+    const st=cdState(c,now), row=document.createElement("div"); row.className="cd"+(st==="up"?"":" "+st)+(cdSoon(c,now)?" soon":""); row.dataset.id=c.id; row.dataset.st=st;
     const nm=document.createElement("div"); nm.className="cdn"; nm.textContent=c.n;
-    const w=document.createElement("div"); w.className="cdw"; w.textContent=cdWhen(c); nm.append(w);
+    const w=document.createElement("div"); w.className="cdw"; w.textContent=cdWhen(c,now); nm.append(w);
     const tm=document.createElement("div"); tm.className="cdt";
+    const ed=document.createElement("button"); ed.className="ed"; ed.textContent="\u270e"; ed.title="Edit"; ed.setAttribute("aria-label","Edit countdown"); ed.onclick=()=>cdOpen(c);
     const del=document.createElement("button"); del.className="del"; del.textContent="\u00d7"; del.title="Delete"; del.setAttribute("aria-label","Delete countdown");
     del.onclick=()=>{ const idx=S.countdowns.indexOf(c); if(idx<0) return; S.countdowns.splice(idx,1); save(); renderCds(); toast("Countdown deleted",()=>{ S.countdowns.splice(Math.min(idx,S.countdowns.length),0,c); save(); renderCds(); }); };
-    row.append(nm,tm,del); box.append(row);
+    row.append(nm,tm,ed,del); box.append(row);
   });
   cdTick();
 }
@@ -858,7 +918,8 @@ function cdTick(){
   rows.forEach(r=>{
     const c=S.countdowns.find(x=>String(x.id)===r.dataset.id); if(!c) return;
     const st=cdState(c,now); if(st!==r.dataset.st){ flip=true; return; }
-    const txt = st==="up" ? cdFmt(cdParts(now,new Date(c.t))) : st==="today" ? "Today" : "ended "+cdAgo(new Date(c.t),now);
+    r.classList.toggle("soon", cdSoon(c,now));
+    const txt = st==="up" ? cdFmt(cdParts(now,new Date(cdT(c,now)))) : st==="today" ? "Today" : "ended "+cdAgo(new Date(c.t),now);
     const el=r.querySelector(".cdt"); if(el.textContent!==txt) el.textContent=txt;
   });
   if(flip) renderCds();
@@ -867,16 +928,21 @@ function addCd(){
   const nm=$("cdName"), dt=$("cdDate"), tm=$("cdTime"), n=nm.value.trim();
   if(!n){ nm.focus(); return; }
   if(!dt.value){ dt.focus(); try{ dt.showPicker && dt.showPicker(); }catch(e){} return; }
-  if(S.countdowns.length>=40){ alert("That's the maximum of 40 countdowns. Delete one first."); return; }
   const [y,m,d]=dt.value.split("-").map(Number), [hh,mm]=tm.value?tm.value.split(":").map(Number):[0,0];
-  S.countdowns.push({id:Date.now()*1000+Math.floor(Math.random()*1000), n, t:new Date(y,m-1,d,hh,mm,0,0).getTime(), allDay:!tm.value});
-  nm.value=""; dt.value=""; tm.value=""; save(); renderCds(); formToggle($("cdToggle"),$("cdForm"),nm,false);
+  const item={n, t:new Date(y,m-1,d,hh,mm,0,0).getTime(), allDay:!tm.value, ...($("cdRep").checked?{rep:true}:{})};
+  const ex = cdEditId!=null ? S.countdowns.find(x=>x.id===cdEditId) : null;
+  if(ex){ Object.keys(ex).forEach(k=>{ if(k!=="id") delete ex[k]; }); Object.assign(ex,item); }
+  else{
+    if(S.countdowns.length>=40){ alert("That's the maximum of 40 countdowns. Delete one first."); return; }
+    S.countdowns.push({id:Date.now()*1000+Math.floor(Math.random()*1000), ...item});
+  }
+  cdReset(); save(); renderCds(); formToggle($("cdToggle"),$("cdForm"),nm,false);
 }
 function formToggle(btn,form,focusEl,open){
   const o = open==null ? form.hidden : open; form.hidden=!o; btn.setAttribute("aria-expanded",o); btn.textContent = o?"\u00d7 Close":"+ Add";
   if(o) setTimeout(()=>{ try{focusEl.focus()}catch(e){} },0);
 }
-$("cdToggle").onclick = ()=>formToggle($("cdToggle"),$("cdForm"),$("cdName"));
+$("cdToggle").onclick = ()=>{ if(!$("cdForm").hidden) cdReset(); formToggle($("cdToggle"),$("cdForm"),$("cdName")); };
 $("cdAdd").onclick = addCd;
 $("cdName").onkeydown = e=>{ if(e.key==="Enter" && !e.isComposing){ e.preventDefault(); addCd(); } };
 
@@ -900,13 +966,36 @@ document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ try{ b
 let linkEditing = false;
 function host(u){ try{ return new URL(u).hostname.replace(/^www\./,""); }catch(e){ return ""; } }
 function hue(h){ let n=0; for(const c of h) n=(n*31+c.charCodeAt(0))%360; return n; }
-function fixUrl(u){ u=(u||"").trim(); if(!u) return ""; if(!/^https?:\/\//i.test(u)) u="https://"+u; try{ new URL(u); return u; }catch(e){ return ""; } }
+
+function inlineForm(after, title, fields, init, onSave){
+  document.querySelectorAll(".inl").forEach(e=>e.remove());
+  const f=document.createElement("form"); f.className="inl"; f.noValidate=true;
+  f.innerHTML=`<div class="inl-t">${esc(title)}</div>`+fields.map(x=>`<label>${esc(x.label)}<input name="${x.k}" type="text" value="${esc(init[x.k]||"")}" placeholder="${esc(x.ph||"")}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="${x.max||300}" enterkeyhint="done"></label>`).join("")+`<div class="inl-e" hidden></div><div class="inl-b"><button type="submit">Save</button><button type="button" class="cancel">Cancel</button></div>`;
+  const err=f.querySelector(".inl-e");
+  f.onsubmit=e=>{ e.preventDefault(); const v={}; fields.forEach(x=>v[x.k]=f.elements[x.k].value.trim()); const m=onSave(v); if(m){ err.textContent=m; err.hidden=false; return; } f.remove(); };
+  f.querySelector(".cancel").onclick=()=>f.remove();
+  f.onkeydown=e=>{ if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); f.remove(); } };
+  after.insertAdjacentElement("afterend", f);
+  const first=f.querySelector("input"); setTimeout(()=>{ try{ first.focus(); first.select(); }catch(e){} },0);
+  return f;
+}
+function fixUrl(u){ u=(u||"").trim(); if(!u) return ""; if(!/^https?:\/\//i.test(u)) u="https://"+u; try{ const h=new URL(u).hostname; if(/\s/.test(u) || !(h.includes(".") || h==="localhost")) return ""; return u; }catch(e){ return ""; } }
 function linkIcon(l){
   const h = host(l.u);
   if(/(^|\.)(x|twitter)\.com$/.test(h)) return '<span class="ico x">&#120143;</span>';
   if(/(^|\.)tradingview\.com$/.test(h)) return '<span class="ico tv">TV</span>';
   const ch = (l.n.replace(/^(open|my)\s+/ig,"").charAt(0)||"?").toUpperCase();
   return `<span class="ico gen" style="background:hsl(${hue(h||l.n)} 45% 38%)">${esc(ch)}</span>`;
+}
+function linkForm(l){
+  inlineForm($("links"), l?"Edit link":"Add link", [{k:"n",label:"Name",ph:"Gmail",max:60},{k:"u",label:"Link (paste the address)",ph:"https://…",max:600}], l?{n:l.n,u:l.u}:{}, v=>{
+    if(!v.n) return "Give it a name.";
+    const u=fixUrl(v.u); if(!u) return "That doesn't look like a valid link.";
+    const idx = l ? S.links.indexOf(l) : -1;
+    if(l && idx<0) return "That link changed in the meantime. Close this and try again.";
+    if(l) S.links[idx]={n:v.n, u, sub: u===l.u ? l.sub : ""}; else S.links.push({n:v.n, u});
+    save(); renderLinks();
+  });
 }
 function renderLinks(){
   const box = $("links"); box.innerHTML = ""; box.classList.toggle("editing", linkEditing);
@@ -924,21 +1013,13 @@ function renderLinks(){
       if(act==="x"){ S.links.splice(i,1); }
       else if(act==="l"&&i>0){ [S.links[i-1],S.links[i]]=[S.links[i],S.links[i-1]]; }
       else if(act==="r"&&i<S.links.length-1){ [S.links[i+1],S.links[i]]=[S.links[i],S.links[i+1]]; }
-      else if(act==="e"){
-        const n = prompt("Name:", l.n); if(n===null||!n.trim()) return;
-        const u = fixUrl(prompt("Link:", l.u)); if(!u){ alert("That doesn't look like a valid link."); return; }
-        S.links[i] = {n:n.trim(), u, sub: u===l.u ? l.sub : ""};
-      }
+      else if(act==="e"){ linkForm(l); return; }
       save(); renderLinks();
     });
     box.append(a);
   });
   const add = document.createElement("button"); add.className="bigbtn addlink"; add.textContent="+ Add link";
-  add.onclick = ()=>{
-    const n = prompt("Name for the new link (e.g. Gmail):"); if(!n||!n.trim()) return;
-    const u = fixUrl(prompt("Link (paste the address):")); if(!u){ alert("That doesn't look like a valid link."); return; }
-    S.links.push({n:n.trim(), u}); save(); renderLinks();
-  };
+  add.onclick = ()=>linkForm(null);
   box.append(add);
 }
 $("linkEdit").onclick = ()=>{ linkEditing=!linkEditing; $("linkEdit").textContent = linkEditing?"Done":"Edit"; renderLinks(); };
@@ -966,7 +1047,7 @@ function wIdx(){ let i=0; try{ i=+localStorage.getItem("dashcityi")||0; }catch(e
 function renderWTabs(){
   const box=$("wtabs"); box.innerHTML=""; box.hidden = S.cities.length<2; const cur=wIdx();
   S.cities.forEach((c,i)=>{
-    const b=document.createElement("button"); b.type="button"; b.className="wtab"+(i===cur?" on":""); b.textContent=c.n; b.title=c.full||c.n; b.setAttribute("aria-pressed", String(i===cur));
+    const b=document.createElement("button"); b.type="button"; b.className="wtab"+(i===cur?" on":""); b.textContent=c.n; b.title=c.full||c.n; { const al=ALS[alKey(c)]; if(al && al.length){ const top=al[0].sev, m=document.createElement("span"); m.className="wa "+top; m.textContent="\u26a0"; m.title=al.map(a=>a.ev).join(", "); b.append(m); } } b.setAttribute("aria-pressed", String(i===cur));
     b.onclick=()=>{ try{ localStorage.setItem("dashcityi",String(i)); }catch(e){} wSel=-1; renderWTabs(); loadWeather(); };
     box.append(b);
   });
@@ -974,6 +1055,38 @@ function renderWTabs(){
 let wSel = -1;                                                     // which day's hourly grid is open (-1 = closed)
 const sunT = t=>{ const h=+t.slice(11,13); return (h%12||12)+":"+t.slice(14,16)+(h<12?"a":"p"); };
 const hourLbl = t=>{ const h=+t.slice(11,13); return (h%12||12)+(h<12?"a":"p"); };
+function wxOutlook(hr, nowT){
+  if(!hr || !hr.time || !hr.precipitation_probability || !nowT) return "";
+  const j0=hr.time.findIndex(t=>t.slice(0,13)>=nowT.slice(0,13)); if(j0<0) return "";
+  const end=Math.min(hr.time.length,j0+8); let first=-1, mx=0;
+  for(let j=j0;j<end;j++){ const p=hr.precipitation_probability[j]||0; if(p>mx) mx=p; if(first<0 && p>=40) first=j; }
+  if(first<0) return `<div class="wx-meta">\u2602 ${mx>=20?"Low chance ("+mx+"%) over the next 8 hours":"Dry for the next 8 hours"}</div>`;
+  const code=hr.weather_code[first], kind=[71,73,75,77,85,86].includes(code)?"Snow":code>=95?"Storms":"Rain";
+  return `<div class="wx-meta">\u2602 ${kind} likely ${first===j0?"now":"from "+hourLbl(hr.time[first])} (${hr.precipitation_probability[first]}%)</div>`;
+}
+const ACACHE = {}, ALS = {}; let alBusy = false;
+const alKey = c => (+c.lat).toFixed(3)+","+(+c.lon).toFixed(3);
+const alRank = s => /^(Extreme|Severe)$/.test(s) ? "hi" : s==="Moderate" ? "mid" : "lo";
+async function loadAlerts(c){
+  const k=alKey(c), h=ACACHE[k]; if(h && Date.now()-h.t<600000) return h.list;
+  const r = await fetch("https://api.weather.gov/alerts/active?point="+(+c.lat).toFixed(4)+","+(+c.lon).toFixed(4));
+  if(!r.ok) throw new Error("HTTP "+r.status);
+  const j = await r.json(), seen=new Set();
+  const list = (j.features||[]).map(f=>f.properties||{}).filter(p=>p.event && !seen.has(p.event) && seen.add(p.event)).map(p=>({ev:p.event, sev:alRank(p.severity||""), desc:(p.description||"").replace(/\s*\n\s*/g," ").replace(/\s+/g," ").trim().slice(0,700), inst:(p.instruction||"").replace(/\s+/g," ").trim().slice(0,400), end:Date.parse(p.ends||p.expires||"")||0}));
+  list.sort((a,b)=>({hi:0,mid:1,lo:2}[a.sev]-{hi:0,mid:1,lo:2}[b.sev]));
+  ACACHE[k]={t:Date.now(), list}; return list;
+}
+async function refreshAlerts(){
+  if(alBusy) return; alBusy=true;
+  try{ for(const c of S.cities.slice()){ try{ ALS[alKey(c)] = await loadAlerts(c); }catch(e){ ALS[alKey(c)] = null; } } }
+  finally{ alBusy=false; }
+  try{ renderWTabs(); renderAlertBox(); }catch(e){}
+}
+function alTime(ms){ return new Date(ms).toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"}).replace(/\s?([AP])M/i,(m,a)=>a.toLowerCase()); }
+function renderAlertBox(){
+  const box=$("wxAl"); if(!box) return; const c=S.cities[wIdx()], list=(c && ALS[alKey(c)]) || [];
+  box.innerHTML = list.map(a=>`<details class="al ${a.sev}"><summary><b>\u26a0 ${esc(a.ev)}</b>${a.end?`<span>until ${esc(alTime(a.end))}</span>`:""}</summary><div class="adesc">${esc(a.desc)}${a.inst?"\n\n"+esc(a.inst):""}<br><span style="color:var(--dim)">Source: National Weather Service</span></div></details>`).join("");
+}
 function wxHtml(data, sel){
   const cu=data.current, d=data.daily, hr=data.hourly, [desc,ico]=wx(cu.weather_code, isNight(cu.is_day, cu.time));
   const days = d.time.map((t,i)=>{
@@ -992,9 +1105,9 @@ function wxHtml(data, sel){
     });
     hours = `<div class="hours" id="hours">${cells.join("")}</div>`;
   }
-  return `<div class="wx-now"><div class="wx-ico">${ico}</div><div class="wx-big">${Math.round(cu.temperature_2m)}°F</div><div class="wx-txt"><div class="wx-desc">${desc}</div><div class="wx-meta">feels ${Math.round(cu.apparent_temperature)}° · wind ${Math.round(cu.wind_speed_10m)} mph</div>${sun}</div></div><div class="days">${days}</div>${hours}`;
+  return `<div class="wx-now"><div class="wx-ico">${ico}</div><div class="wx-big">${Math.round(cu.temperature_2m)}°F</div><div class="wx-txt"><div class="wx-desc">${desc}</div><div class="wx-meta">feels ${Math.round(cu.apparent_temperature)}° · wind ${Math.round(cu.wind_speed_10m)} mph</div>${sun}${wxOutlook(hr, cu.time)}</div></div><div class="days">${days}</div>${hours}`;
 }
-function wxShow(data){ $("wx").innerHTML = wxHtml(data, wSel); }
+function wxShow(data){ $("wx").innerHTML = wxHtml(data, wSel); renderAlertBox(); }
 function wxToggle(i){
   wSel = (wSel===i) ? -1 : i;
   const c=S.cities[wIdx()], hit=WCACHE[c.lat+","+c.lon]; if(hit) wxShow(hit.data);
@@ -1002,6 +1115,7 @@ function wxToggle(i){
 $("wx").addEventListener("click", e=>{ const dd=e.target.closest(".day"); if(dd) wxToggle(+dd.dataset.i); });
 $("wx").addEventListener("keydown", e=>{ if((e.key==="Enter"||e.key===" ") && e.target.classList && e.target.classList.contains("day")){ e.preventDefault(); wxToggle(+e.target.dataset.i); } });
 async function loadWeather(force){
+  refreshAlerts();
   const el=$("wx"), c=S.cities[wIdx()], tok=++wTok, key=c.lat+","+c.lon, hit=WCACHE[key];
   if(!force && hit && Date.now()-hit.t<10*60*1000){ wxShow(hit.data); return; }
   if(hit) wxShow(hit.data); else el.textContent="Loading…";            // show the last result instantly while refreshing
@@ -1025,10 +1139,13 @@ function toast(msg, fn){ undo = fn||null; $("toastMsg").textContent = msg; $("to
 function gripEl(){ const g=document.createElement("div"); g.className="grip"; g.title="Drag to reorder"; g.setAttribute("role","button"); g.setAttribute("aria-label","Drag to reorder"); return g; }
 function renderNotes(){
   const box = $("noteList"); box.innerHTML="";
+  const qEl=$("noteQ"), q=qEl.value.trim().toLowerCase();
   $("noteCount").textContent = S.notes.length ? "("+S.notes.length+")" : "";
+  qEl.hidden = !(S.notes.length>=4 || q); box.classList.toggle("filtering", !!q);
   if(!S.notes.length){ box.innerHTML = '<div class="note" style="margin-top:6px">No notes yet.</div>'; return; }
+  if(q && !S.notes.some(n=>n.text.toLowerCase().includes(q))){ box.innerHTML = '<div class="note" style="margin-top:6px">No notes match \u201c'+esc(qEl.value.trim())+'\u201d.</div>'; return; }
   S.notes.forEach((n,ix)=>{
-    const row = document.createElement("div"); row.className="ni"; row.dataset.i=ix;
+    const row = document.createElement("div"); row.className="ni"+(n.pin?" pinned":""); row.dataset.i=ix; if(q && !n.text.toLowerCase().includes(q)) row.style.display="none";
     const body = document.createElement("div"); body.className="body";
     const t = document.createElement("div"); t.className="nt";
     try{ t.contentEditable="plaintext-only"; }catch(e){}
@@ -1054,15 +1171,18 @@ function renderNotes(){
       const idx = S.notes.indexOf(n); if(idx<0) return;
       S.notes.splice(idx,1); save(); renderNotes(); toast("Note deleted", ()=>{ S.notes.splice(Math.min(idx,S.notes.length),0,n); save(); renderNotes(); });
     };
-    if(S.notes.length>1) row.append(gripEl());
-    row.append(body,d); box.append(row);
+    const pin = document.createElement("button"); pin.className="pin"; pin.textContent = n.pin?"\u2605":"\u2606"; pin.title = n.pin?"Unpin":"Pin to top"; pin.setAttribute("aria-label", pin.title); pin.setAttribute("aria-pressed", String(!!n.pin));
+    pin.onclick = ()=>{ const idx=S.notes.indexOf(n); if(idx<0) return; S.notes.splice(idx,1); n.pin=!n.pin; const pc=S.notes.filter(x=>x.pin).length; S.notes.splice(n.pin?0:pc,0,n); save(); renderNotes(); };
+    if(S.notes.length>1 && !q) row.append(gripEl());
+    row.append(body,pin,d); box.append(row);
   });
 }
 function addNote(){
   const v = $("noteIn").value.trim(); if(!v) return;
-  S.notes.unshift({id:Date.now(), t:Date.now(), text:v});
+  S.notes.splice(S.notes.filter(x=>x.pin).length,0,{id:Date.now(), t:Date.now(), text:v});
   $("noteIn").value=""; save(); renderNotes(); formToggle($("noteToggle"),$("noteForm"),$("noteIn"),false);
 }
+$("noteQ").oninput = ()=>renderNotes();
 $("noteToggle").onclick = ()=>formToggle($("noteToggle"),$("noteForm"),$("noteIn"));
 $("noteAdd").onclick = addNote;
 $("noteIn").onkeydown = e=>{ if((e.ctrlKey||e.metaKey) && e.key==="Enter"){ e.preventDefault(); addNote(); } };
@@ -1341,11 +1461,11 @@ function adoptState(r){
   const str = v=> typeof v==="string";
   S.tiles = Array.isArray(S.tiles) ? S.tiles.filter(t=>t&&str(t.l)&&str(t.s)&&t.s) : [];
   if(!S.tiles.length) S.tiles = DEF.tiles.map(t=>({...t}));
-  S.notes = Array.isArray(S.notes) ? S.notes.filter(n=>n&&str(n.text)).map((n,i)=>({id:n.id||Date.now()+i, t:+n.t||Date.now(), text:n.text})) : [];
+  S.notes = Array.isArray(S.notes) ? S.notes.filter(n=>n&&str(n.text)).map((n,i)=>({id:n.id||Date.now()+i, t:+n.t||Date.now(), text:n.text, ...(n.pin?{pin:true}:{})})) : [];
   S.todos = Array.isArray(S.todos) ? S.todos.filter(t=>t&&str(t.text)).map((t,i)=>({id:t.id||Date.now()+i, text:t.text, done:!!t.done})) : [];
   S.links = Array.isArray(S.links) ? S.links.filter(l=>l&&str(l.n)&&str(l.u)).map(l=>({...l})) : oldLinks;
   fixCities();
-  S.countdowns = Array.isArray(S.countdowns) ? S.countdowns.filter(c=>c&&str(c.n)&&isFinite(c.t)).map((c,i)=>({id:c.id||Date.now()+i, n:c.n, t:+c.t, allDay:!!c.allDay})) : [];
+  S.countdowns = Array.isArray(S.countdowns) ? S.countdowns.filter(c=>c&&str(c.n)&&isFinite(c.t)).map((c,i)=>({id:c.id||Date.now()+i, n:c.n, t:+c.t, allDay:!!c.allDay, ...(c.rep?{rep:true}:{})})) : [];
   save(true);
   renderLinks(); renderNotes(); renderTodos(); renderTiles(); renderCds(); try{ bkCheck(); }catch(e){}
   if(JSON.stringify(S.tiles)!==oldTiles) loadPrices();
@@ -1439,6 +1559,7 @@ if(wantDrive()){ DRV.st="auth"; loadGis().catch(()=>{}); }
 drvUi();
 
 /* go */
+setInterval(()=>{ if(!document.hidden) refreshAlerts(); }, 600000);
 mktTick(); applyCollapse(); renderLinks(); renderTiles(); renderNotes(); renderTodos(); renderCds(); bkCheck(); renderWTabs(); loadWeather();
 cryptoTick().then(fastLoop); setInterval(()=>{ if(!document.hidden) cryptoTick(); }, CRYPTO_MS);
 setInterval(()=>loadWeather(true), 15*60*1000);
