@@ -217,7 +217,7 @@
   #clock24{color:var(--accent);text-shadow:0 0 8px rgba(0,229,255,.5);font-weight:600;letter-spacing:.06em;font-variant-numeric:tabular-nums}
   @media(max-width:600px){header .hr{justify-content:stretch}header .hr button{flex:1}.sel{max-width:130px}}
   /* notes + checklist side by side */
-  .right{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start;min-width:0}
+  .right{display:flex;gap:16px;align-items:flex-start;min-width:0} .rcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:16px}
   .todoadd{display:flex;gap:8px}
   .todoadd input{flex:1}
   .todoadd button{flex:none;min-height:40px;padding:0 14px}
@@ -1198,16 +1198,28 @@ addEventListener("resize", ()=>{ if(!$("weeks").hidden) weeksDraw(); });
 const isMob = ()=>matchMedia("(max-width:820px)").matches;
 const ZNAME = {top:"the top bar", left:"the left column", right:"the right area"}, ZLBL = {top:"Top", left:"Left", right:"Right"};
 const secEl = k=>document.querySelector('.card[data-sec="'+k+'"]');
+function rightCols(right, n){ const w=right.getBoundingClientRect().width; return Math.max(1, Math.min(n||1, Math.floor(((w||900)+16)/276))); }
 function applyLayout(){
   const L=S.layout, band=$("topBand"), main=document.querySelector("main"), col=main.querySelector(".col"), right=main.querySelector(".right");
-  if(isMob()){ L.m.forEach(k=>col.append(secEl(k))); main.style.gridTemplateColumns=""; }
+  const els={}; ALL_SECS.forEach(k=>els[k]=secEl(k));
+  right.querySelectorAll(":scope > .rcol").forEach(c=>c.remove());        // cards are kept in els
+  let rk=[];
+  if(isMob()){ L.m.forEach(k=>col.append(els[k])); main.style.gridTemplateColumns=""; }
   else{
-    L.d.top.forEach(k=>band.append(secEl(k))); L.d.left.forEach(k=>col.append(secEl(k))); L.d.right.forEach(k=>right.append(secEl(k)));
+    L.d.top.forEach(k=>band.append(els[k])); L.d.left.forEach(k=>col.append(els[k])); rk=L.d.right;
     main.style.gridTemplateColumns = !L.d.left.length ? "minmax(0,1fr)" : !L.d.right.length ? "minmax(0,400px)" : "";
   }
-  [band,col,right].forEach(e=>e.classList.toggle("none", !e.querySelector(":scope > .card")));
+  band.classList.toggle("none", !band.querySelector(":scope > .card")); col.classList.toggle("none", !col.querySelector(":scope > .card"));
+  right.classList.toggle("none", !rk.length);
+  if(rk.length){                       // panels are dealt out left to right, then down, so each column stacks with no gaps
+    const n=rightCols(right, rk.length), cols=[]; right.dataset.n=n;
+    for(let i=0;i<n;i++){ const c=document.createElement("div"); c.className="rcol"; cols.push(c); right.append(c); }
+    rk.forEach((k,i)=>cols[i%n].append(els[k]));
+  }
   refreshArrange();
 }
+let _rz=0;
+addEventListener("resize", ()=>{ clearTimeout(_rz); _rz=setTimeout(()=>{ if(isMob()) return; const r=document.querySelector("main .right"); if(!r||r.classList.contains("none")) return; if(rightCols(r,S.layout.d.right.length)!==+r.dataset.n) applyLayout(); }, 150); });
 function buildArrange(){
   document.querySelectorAll(".card[data-sec]").forEach(c=>{
     const k=c.dataset.sec, w=document.createElement("span"); w.className="arr";
