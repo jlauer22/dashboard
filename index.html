@@ -98,6 +98,10 @@
   .th .x{position:absolute;top:3px;right:3px;width:24px;height:24px;min-height:0;padding:0;border-radius:50%;border:none;background:rgba(0,0,0,.7);color:#fff;font-size:15px;line-height:1;display:grid;place-content:center}
   .ni .attachx{border:none;background:none;color:var(--dim);padding:0 4px;min-height:0;font-size:13px;vertical-align:baseline;cursor:pointer} .ni .attachx:hover{color:var(--accent);box-shadow:none}
   .ni .nt:empty::before{content:"Add text\2026";color:var(--dim)}
+  #lockBtn{flex:none;width:32px;min-height:32px;padding:0;display:grid;place-items:center;background:none;border-color:transparent;box-shadow:none;color:var(--dim);opacity:.45}
+  #lockBtn:hover,#lockBtn:focus-visible{opacity:.9;box-shadow:none} #lockBtn[aria-pressed="true"]{opacity:.8;color:#5a8c98}
+  #lockBtn .shk{transform-origin:16px 11px;transition:transform .15s} #lockBtn[aria-pressed="false"] .shk{transform:translate(0,-2px) rotate(-30deg)}
+  @media(max-width:600px){header .hr #lockBtn{flex:none}}
   .lb{position:fixed;inset:0;z-index:70;background:rgba(3,8,16,.93);display:flex;align-items:center;justify-content:center;padding:12px;cursor:zoom-out} .lb[hidden]{display:none}
   .lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
   .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b323d;border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:none;gap:12px;align-items:center;z-index:9;box-shadow:0 6px 24px rgba(0,0,0,.4)}
@@ -389,16 +393,16 @@
 
   /* habits */
   .habadd{display:flex;gap:8px;margin-bottom:6px} .habadd[hidden]{display:none} .habadd input{flex:1;min-width:0} .habadd button{flex:none;min-height:40px;padding:0 14px}
-  .hb{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;padding:6px 0 8px;border-top:1px solid var(--line)} .hb:first-child{border-top:none}
-  .hb .hck{flex:none;width:20px;height:20px;min-height:0;margin:7px;padding:0;border-radius:3px;border:1.5px solid rgba(0,229,255,.65);background:var(--inset);display:grid;place-content:center;cursor:pointer;font-size:0;line-height:0}
+  .hb{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;padding:3px 0 5px;border-top:1px solid var(--line)} .hb:first-child{border-top:none}
+  .hb .hck{flex:none;width:20px;height:20px;min-height:0;margin:5px 7px;padding:0;border-radius:3px;border:1.5px solid rgba(0,229,255,.65);background:var(--inset);display:grid;place-content:center;cursor:pointer;font-size:0;line-height:0}
   .hb .hck.on{background:var(--accent);box-shadow:0 0 8px rgba(0,229,255,.6)} .hb .hck.on::after{content:"";width:5px;height:10px;border:solid #00131a;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
   .hb .hn{flex:1;min-width:0;overflow-wrap:anywhere;padding-left:4px}
   .hb .hs{flex:none;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap} .hb .hs.hot{color:#5a8c98}
-  .hb .ed,.hb .del{flex:none;border:none;background:none;color:var(--dim);line-height:1;width:30px;min-height:34px;padding:0} .hb .ed{font-size:15px} .hb .del{font-size:20px;width:34px}
+  .hb .ed,.hb .del{flex:none;border:none;background:none;color:var(--dim);line-height:1;width:30px;min-height:30px;padding:0} .hb .ed{font-size:15px} .hb .del{font-size:20px;width:34px}
   .hb .ed:hover{color:var(--accent);box-shadow:none} .hb .del:hover{color:var(--down);box-shadow:none}
-  .hb .hh{flex-basis:100%;display:flex;gap:2px;padding:4px 0 0 38px}
-  .hb .hd{flex:none;width:7px;height:12px;border-radius:2px;background:rgba(255,255,255,.07);cursor:pointer;padding:0;min-height:0;border:none}
-  .hb .hd.on{background:#0f4a59} .hb .hd.today{outline:1px solid rgba(0,229,255,.3);outline-offset:1px} .hb .hd.on.today{background:#1a6e80}
+  .hb .hh{flex-basis:100%;display:flex;gap:2px;padding:0 0 0 38px}
+  .hb .hd{position:relative;flex:none;width:7px;height:7px;border-radius:2px;background:rgba(255,255,255,.07);cursor:pointer;padding:0;min-height:0;border:none}
+  .hb .hd::after{content:"";position:absolute;inset:-6px -1px} .hb .hd.on{background:#0f4a59} .hb .hd.today{outline:1px solid rgba(0,229,255,.3);outline-offset:1px} .hb .hd.on.today{background:#1a6e80}
   @media(hover:hover){.hb .hd:hover{background:rgba(0,229,255,.4)}}
   /* life in weeks */
   .life.hidepct #lifeWk,.life.hidepct #lifeEdit{display:none}
@@ -437,7 +441,7 @@
       <div class="life-note">Stored only in this browser and your private Drive sync, never in the page's code.</div>
     </form>
   </div>
-  <div class="hr"><button id="arrBtn" class="small" title="Rearrange the panels">Arrange</button><button id="arrReset" class="small" hidden title="Restore the default order for this screen size">Reset</button><button id="hideAll" class="small" title="Collapse every section (Esc)">Hide all</button><button id="driveBtn" class="small" title="Sync with your Google Drive">&#9729; Drive sync</button></div>
+  <div class="hr"><button id="arrBtn" class="small" title="Rearrange the panels">Arrange</button><button id="arrReset" class="small" hidden title="Restore the default order for this screen size">Reset</button><button id="hideAll" class="small" title="Collapse every section (Esc)">Hide all</button><button id="driveBtn" class="small" title="Sync with your Google Drive">&#9729; Drive sync</button><button id="lockBtn" class="small" type="button" aria-pressed="false" title="Markets and Quick links are locked against dragging. Tap to unlock."><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="shk" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button></div>
 </header>
 <div class="bkbar" id="bkBar" hidden><span id="bkTxt"></span><span class="bkb"><button id="bkNow" class="small">Back up now</button><button id="bkLater" class="small" title="Remind me again in a week">Later</button></span></div>
 
@@ -1690,6 +1694,12 @@ $("clearDone").onclick = ()=>{
 /* a sync link pasted into a tab where the dashboard is already open only changes the #hash, so reload to apply it */
 window.addEventListener("hashchange", ()=>{ if(/cfg=/.test(location.hash)) location.reload(); });
 
+/* ---------- Drag lock for Markets and Quick links (starts locked every time the page opens) ---------- */
+let LOCKED = true;                       // Markets and Quick links always start locked
+function lockUi(){ document.body.classList.toggle("locked",LOCKED); const b=$("lockBtn"); b.setAttribute("aria-pressed",String(LOCKED)); b.title = LOCKED ? "Markets and Quick links are locked against dragging. Tap to unlock." : "Markets and Quick links can be dragged. Tap to lock."; b.setAttribute("aria-label", b.title); }
+$("lockBtn").onclick = ()=>{ LOCKED=!LOCKED; lockUi(); };
+lockUi();
+
 /* ---------- Collapsible sections ---------- */
 const SECS = ["markets","links","countdowns","weather","habits","notes","tasks","journal"];
 function applyCollapse(){
@@ -1794,6 +1804,7 @@ function sortable(box, o){
   function key(e){ if(e.key==="Escape") finish(false); }
   box.addEventListener("pointerdown", e=>{
     if(st || !e.isPrimary || (e.pointerType==="mouse" && e.button!==0)) return;
+    if(o.lockable && LOCKED && !(editing||linkEditing)) return;      // Markets and Quick links: locked unless in Edit mode
     const it=e.target.closest(o.item); if(!it || it.parentNode!==box) return;
     if(o.handle){ if(!e.target.closest(o.handle)) return; }
     else if(e.target.closest(box.classList.contains("editing") ? "input,textarea,select,[contenteditable]" : "button,input,textarea,select,[contenteditable]")) return;   // in Edit mode a drag may start on the little buttons; a plain tap still presses them
@@ -1807,8 +1818,8 @@ function sortable(box, o){
   box.addEventListener("dragstart", e=>e.preventDefault());
 }
 const reorder = (arr,order)=> order.map(i=>arr[i]);
-sortable($("tiles"),    {item:"a.tile",   grid:true, apply:o=>{ S.tiles=reorder(S.tiles,o); save(); renderTiles(); }});
-sortable($("links"),    {item:"a.bigbtn",            apply:o=>{ S.links=reorder(S.links,o); save(); renderLinks(); }});
+sortable($("tiles"),    {item:"a.tile",   grid:true, lockable:true, apply:o=>{ S.tiles=reorder(S.tiles,o); save(); renderTiles(); }});
+sortable($("links"),    {item:"a.bigbtn",   lockable:true, apply:o=>{ S.links=reorder(S.links,o); save(); renderLinks(); }});
 sortable($("noteList"), {item:".ni", handle:".grip", apply:o=>{ S.notes=reorder(S.notes,o); save(); renderNotes(); }});
 sortable($("habList"), {item:".hb", handle:".grip", apply:o=>{ S.habits=reorder(S.habits,o); save(); renderHabits(); }});
 sortable($("todoList"), {item:".ti", handle:".grip", apply:o=>{ S.todos=reorder(S.todos,o); save(); renderTodos(); }});
