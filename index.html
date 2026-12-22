@@ -274,6 +274,14 @@
   .day{padding:3px 2px;font-size:12px;line-height:1.25}
   .day .i{font-size:15px;line-height:1.25}
   .day .pr{font-size:10.5px;color:var(--accent)}
+  .day{cursor:pointer;border:1px solid transparent}
+  .day:hover{border-color:rgba(0,229,255,.35)}
+  .day.sel{border-color:var(--accent);box-shadow:0 0 8px rgba(0,229,255,.25)}
+  .hcap{color:var(--dim);font-size:11px;margin-top:6px;letter-spacing:.02em}
+  .hours{display:flex;gap:3px;overflow-x:auto;margin-top:3px;padding-bottom:3px;scrollbar-width:thin;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  .hh{flex:0 0 46px;text-align:center;background:var(--inset);border:1px solid transparent;border-radius:4px;padding:3px 0;font-size:12px;line-height:1.25}
+  .hh .d{color:var(--dim);font-size:11px} .hh .i{font-size:15px;line-height:1.25} .hh .pr{color:var(--accent);font-size:10.5px}
+  .hh.now{border-color:var(--accent)} .hh.past{opacity:.45}
   .drvh{font-size:12.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--dim);margin:4px 0 6px}
 </style>
 </head>
@@ -709,25 +717,53 @@ function renderWTabs(){
   const box=$("wtabs"); box.innerHTML=""; box.hidden = S.cities.length<2; const cur=wIdx();
   S.cities.forEach((c,i)=>{
     const b=document.createElement("button"); b.type="button"; b.className="wtab"+(i===cur?" on":""); b.textContent=c.n; b.title=c.full||c.n; b.setAttribute("aria-pressed", String(i===cur));
-    b.onclick=()=>{ try{ localStorage.setItem("dashcityi",String(i)); }catch(e){} renderWTabs(); loadWeather(); };
+    b.onclick=()=>{ try{ localStorage.setItem("dashcityi",String(i)); }catch(e){} wSel=-1; renderWTabs(); loadWeather(); };
     box.append(b);
   });
 }
+let wSel = -1;                                                     // which day's hourly forecast is open (-1 = none)
+const hourLbl = t=>{ const h=+t.slice(11,13); return (h%12||12)+(h<12?"AM":"PM"); };
+function wxHtml(data, sel){
+  const cu=data.current, d=data.daily, hr=data.hourly, [desc,ico]=wx(cu.weather_code);
+  const days = d.time.map((t,i)=>{
+    const dn = new Date(t+"T12:00").toLocaleDateString([], {weekday:"short"}), pr = d.precipitation_probability_max[i]??0;
+    return `<div class="day${i===sel?" sel":""}" data-i="${i}" role="button" tabindex="0" aria-pressed="${i===sel}" title="Hourly forecast"><div class="d">${i===0?"Today":dn}${pr>=30?`<span class="pr"> ${pr}%</span>`:""}</div><div class="i">${wx(d.weather_code[i])[1]}</div><div>${Math.round(d.temperature_2m_max[i])}°<span class="d">/${Math.round(d.temperature_2m_min[i])}°</span></div></div>`;
+  }).join("");
+  let hours = "";
+  if(sel>=0 && sel<d.time.length && hr && hr.time){
+    const date=d.time[sel], nowH=(cu.time||"").slice(0,13), cells=[];
+    hr.time.forEach((t,j)=>{
+      if(t.slice(0,10)!==date) return;
+      const isNow=t.slice(0,13)===nowH, past=sel===0 && nowH && t.slice(0,13)<nowH, pr=hr.precipitation_probability?hr.precipitation_probability[j]:0;
+      cells.push(`<div class="hh${isNow?" now":""}${past?" past":""}"><div class="d">${isNow?"Now":hourLbl(t)}</div><div class="i">${wx(hr.weather_code[j])[1]}</div><div>${Math.round(hr.temperature_2m[j])}°</div><div class="pr">${pr>=30?pr+"%":"&nbsp;"}</div></div>`);
+    });
+    const dl = new Date(date+"T12:00").toLocaleDateString([], {weekday:"long",month:"short",day:"numeric"});
+    hours = `<div class="hcap">${dl} · hourly</div><div class="hours" id="hours">${cells.join("")}</div>`;
+  }
+  return `<div class="wx-now"><div class="wx-ico">${ico}</div><div class="wx-big">${Math.round(cu.temperature_2m)}°F</div><div class="wx-txt"><div class="wx-desc">${desc}</div><div class="wx-meta">feels ${Math.round(cu.apparent_temperature)}° · wind ${Math.round(cu.wind_speed_10m)} mph</div></div></div><div class="days">${days}</div>${hours}`;
+}
+function wxShow(data){
+  $("wx").innerHTML = wxHtml(data, wSel);
+  const hb=$("hours"); if(!hb) return;
+  const target = hb.querySelector(".hh.now") || hb.children[6];     // today: start at the current hour; other days: start at 6 AM
+  if(target) hb.scrollLeft = Math.max(0, target.getBoundingClientRect().left - hb.getBoundingClientRect().left + hb.scrollLeft - 4);
+  hb.addEventListener("wheel", e=>{ if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){ hb.scrollLeft+=e.deltaY; e.preventDefault(); } }, {passive:false});
+}
+function wxToggle(i){
+  wSel = (wSel===i) ? -1 : i;
+  const c=S.cities[wIdx()], hit=WCACHE[c.lat+","+c.lon]; if(hit) wxShow(hit.data);
+}
+$("wx").addEventListener("click", e=>{ const dd=e.target.closest(".day"); if(dd) wxToggle(+dd.dataset.i); });
+$("wx").addEventListener("keydown", e=>{ if((e.key==="Enter"||e.key===" ") && e.target.classList && e.target.classList.contains("day")){ e.preventDefault(); wxToggle(+e.target.dataset.i); } });
 async function loadWeather(force){
   const el=$("wx"), c=S.cities[wIdx()], tok=++wTok, key=c.lat+","+c.lon, hit=WCACHE[key];
-  if(!force && hit && Date.now()-hit.t<10*60*1000){ el.innerHTML=hit.html; return; }
-  if(hit) el.innerHTML=hit.html; else el.textContent="Loading…";            // show the last result instantly while refreshing
+  if(!force && hit && Date.now()-hit.t<10*60*1000){ wxShow(hit.data); return; }
+  if(hit) wxShow(hit.data); else el.textContent="Loading…";            // show the last result instantly while refreshing
   try{
-    const u = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=5`;
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&hourly=temperature_2m,weather_code,precipitation_probability&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=5`;
     const w = await (await fetch(u)).json();
     if(tok!==wTok) return;                                                  // a newer tab click superseded this one
-    const cu = w.current, d = w.daily, [desc, ico] = wx(cu.weather_code);
-    const days = d.time.map((t,i)=>{
-      const dn = new Date(t+"T12:00").toLocaleDateString([], {weekday:"short"}), pr = d.precipitation_probability_max[i]??0;
-      return `<div class="day"><div class="d">${i===0?"Today":dn}${pr>=30?`<span class="pr"> ${pr}%</span>`:""}</div><div class="i">${wx(d.weather_code[i])[1]}</div><div>${Math.round(d.temperature_2m_max[i])}°<span class="d">/${Math.round(d.temperature_2m_min[i])}°</span></div></div>`;
-    }).join("");
-    const html = `<div class="wx-now"><div class="wx-ico">${ico}</div><div class="wx-big">${Math.round(cu.temperature_2m)}°F</div><div class="wx-txt"><div class="wx-desc">${desc}</div><div class="wx-meta">feels ${Math.round(cu.apparent_temperature)}° · wind ${Math.round(cu.wind_speed_10m)} mph</div></div></div><div class="days">${days}</div>`;
-    WCACHE[key]={t:Date.now(), html}; el.innerHTML=html;
+    WCACHE[key]={t:Date.now(), data:w}; wxShow(w);
   }catch(e){ if(tok===wTok && !hit) el.textContent="Couldn't load weather ("+e.message+")."; }
 }
 $("cityBtn").onclick = async ()=>{
