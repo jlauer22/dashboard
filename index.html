@@ -210,7 +210,7 @@
   @media(max-width:600px){header .hr{justify-content:stretch}header .hr button{flex:1}.sel{max-width:130px}}
   /* notes + checklist side by side */
   .right{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start;min-width:0}
-  @media(max-width:820px){.right{display:contents}[data-sec="tasks"]{order:2}[data-sec="notes"]{order:3}[data-sec="countdowns"]{order:4}[data-sec="weather"]{order:5}}
+  @media(max-width:820px){.right{display:contents}[data-sec="tasks"]{order:2}[data-sec="notes"]{order:3}[data-sec="weather"]{order:4}[data-sec="countdowns"]{order:5}}
   .todoadd{display:flex;gap:8px}
   .todoadd input{flex:1}
   .todoadd button{flex:none;min-height:40px;padding:0 14px}
@@ -288,6 +288,9 @@
   .bkbar[hidden]{display:none} .bkb{display:flex;gap:6px}
   .stalenote{display:none;color:#ffcf5a;font-size:12.5px;margin-top:8px} .stalenote.show{display:block}
   .tile.stale .tp{opacity:.4} .card.stale #asof{color:#ffcf5a}
+  .tl .dot{display:inline-block;width:6px;height:6px;border-radius:1px;margin-right:3px;vertical-align:1px}
+  .tl:has(.dot){letter-spacing:0!important} .tr{gap:2px!important} .tl .dot{margin-right:2px}
+  @media(max-width:420px){.tl{font-size:10px!important}.tc{font-size:10px!important}.tile{padding-left:6px!important;padding-right:5px!important}.tl .dot{width:5px;height:5px;margin-right:2px}}
   .tile.sel{border-color:var(--accent)!important;box-shadow:0 0 10px rgba(0,229,255,.3)}
   .chart{margin-top:8px;padding:8px 10px 6px;background:var(--inset);border:1px solid var(--line);border-radius:6px}
   .chart[hidden]{display:none}
@@ -298,12 +301,13 @@
   .ch-top .small{min-height:24px;padding:0 8px;line-height:1;align-self:center}
   #chSvg{display:block;width:100%;height:76px;margin-top:4px;touch-action:pan-y;color:var(--up);cursor:crosshair}
   #chSvg.down{color:var(--down)}
-  #chSvg .ln{fill:none;stroke:currentColor;stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+  #chSvg .wk{stroke-width:1;vector-effect:non-scaling-stroke} #chSvg .wk.cu{stroke:var(--up)} #chSvg .wk.cd{stroke:var(--down)}
+  #chSvg .bd.cu{fill:var(--up)} #chSvg .bd.cd{fill:var(--down)}
   #chSvg .prev{stroke:var(--dim);stroke-width:1;stroke-dasharray:3 3;opacity:.7;vector-effect:non-scaling-stroke}
   #chSvg .xh{stroke:var(--text);stroke-width:1;opacity:.6;vector-effect:non-scaling-stroke}
-  .ch-ax{display:flex;justify-content:space-between;gap:8px;color:var(--dim);font-size:10.5px;margin-top:2px;font-variant-numeric:tabular-nums}
-  .ch-ax #chInfo{flex:1;text-align:center;color:var(--text);font-size:11.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .cdadd{display:flex;flex-direction:column;gap:6px}
+  .ch-ax{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;color:var(--dim);font-size:10.5px;margin-top:2px;font-variant-numeric:tabular-nums}
+  .ch-ax #chInfo{order:3;flex:1 0 100%;text-align:center;margin-top:2px;color:var(--text);font-size:11px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cdadd{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}.cdadd[hidden],.noteadd[hidden]{display:none}.noteadd{margin-bottom:6px}
   .cdrow{display:flex;gap:6px} .cdrow input{flex:1 1 0;min-width:0} .cdrow input[type=time]{flex:0 0 112px}
   .cd{display:flex;align-items:center;gap:8px;padding:8px 2px;border-top:1px solid var(--line)}
   #cdList .cd:first-child{border-top:none;margin-top:4px}
@@ -346,30 +350,30 @@
       </div>
     </section>
 
-    <section class="card" data-sec="countdowns">
-      <h2><button class="tg" type="button" aria-expanded="true"><span class="chev">&#9662;</span> Countdowns</button></h2>
-      <div class="cbody">
-        <div class="cdadd">
-          <input id="cdName" type="text" placeholder="Event name…" autocomplete="off" enterkeyhint="done" maxlength="80">
-          <div class="cdrow"><input id="cdDate" type="date" aria-label="Date"><input id="cdTime" type="time" aria-label="Time (optional)" title="Time (optional)"><button id="cdAdd">Add</button></div>
-        </div>
-        <div id="cdList"></div>
-      </div>
-    </section>
 
     <section class="card" data-sec="weather">
       <h2><button class="tg" type="button" aria-expanded="true"><span class="chev">&#9662;</span> Weather</button><span class="acts"><button id="cityBtn" class="small" title="Change the selected location">Change</button></span></h2>
       <div class="cbody"><div class="wtabs" id="wtabs"></div><div id="wx">Loading…</div></div>
     </section>
+    <section class="card" data-sec="countdowns">
+      <h2><button class="tg" type="button" aria-expanded="true"><span class="chev">&#9662;</span> Countdowns</button><span class="acts"><button id="cdToggle" class="small" aria-expanded="false">+ Add</button></span></h2>
+      <div class="cbody">
+        <div class="cdadd" id="cdForm" hidden>
+          <input id="cdName" type="text" placeholder="Event name…" autocomplete="off" enterkeyhint="done" maxlength="80">
+          <div class="cdrow"><input id="cdDate" type="date" aria-label="Date"><input id="cdTime" type="time" aria-label="Time (optional)" title="Time (optional)"><button id="cdAdd">Save</button></div>
+        </div>
+        <div id="cdList"></div>
+      </div>
+    </section>
   </div>
 
   <div class="right">
   <section class="card" data-sec="notes">
-    <h2><button class="tg" type="button" aria-expanded="true"><span class="chev">&#9662;</span> Notes <span id="noteCount" style="letter-spacing:0;font-weight:400"></span></button></h2>
+    <h2><button class="tg" type="button" aria-expanded="true"><span class="chev">&#9662;</span> Notes <span id="noteCount" style="letter-spacing:0;font-weight:400"></span></button><span class="acts"><button id="noteToggle" class="small" aria-expanded="false">+ Add</button></span></h2>
     <div class="cbody">
-      <div class="noteadd">
+      <div class="noteadd" id="noteForm" hidden>
         <textarea id="noteIn" rows="2" placeholder="Jot something down…"></textarea>
-        <button id="noteAdd">Add</button>
+        <button id="noteAdd">Save</button>
       </div>
       <div id="noteList"></div>
     </div>
@@ -574,6 +578,7 @@ function fmtP(n){
   return n.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
 }
 const yurl = sym => "https://finance.yahoo.com/quote/"+encodeURIComponent(sym);
+const TDOT = {"BTC-USD":"#f7931a","ETH-USD":"#4f86ff","GC=F":"#8f7222","^GSPC":"#b8404c","DX-Y.NYB":"#2ee66b","SI=F":"#8b929c"}; // quick-glance colour markers, keyed by Yahoo symbol
 function renderTiles(){
   if(SORTING) return;
   const box = $("tiles"); box.innerHTML="";
@@ -585,7 +590,7 @@ function renderTiles(){
     const up = d.c>0, down = d.c<0;
     if(up) a.classList.add("tu"); else if(down) a.classList.add("td");
     const ch = d.c==null ? "" : (d.c>0?"+":"")+d.c.toFixed(2)+"%";
-    a.innerHTML = `<div class="tr"><span class="tl">${esc(t.l)}</span><span class="tc ${up?"up":down?"down":""}">${ch}</span></div><div class="tp">${fmtP(d.p)}</div>`+
+    a.innerHTML = `<div class="tr"><span class="tl">${TDOT[t.s]?`<i class="dot" style="background:${TDOT[t.s]};box-shadow:0 0 6px ${TDOT[t.s]}"></i>`:""}${esc(t.l)}</span><span class="tc ${up?"up":down?"down":""}">${ch}</span></div><div class="tp">${fmtP(d.p)}</div>`+
       `<div class="ed"><button data-a="l" title="Move left">&#8249;</button><button data-a="e" title="Edit">&#9998;</button><button data-a="x" title="Remove">&times;</button><button data-a="r" title="Move right">&#8250;</button></div>`;
     const pv = prevP[t.l.toLowerCase()];
     if(pv && d.p!=null && fmtP(d.p)!==pv.s) a.querySelector(".tp").classList.add(d.p>pv.p?"fu":"fd");
@@ -709,7 +714,7 @@ async function intraday(sym){
   const r = j.chart && j.chart.result && j.chart.result[0];
   if(!r || !r.timestamp || !r.indicators || !r.indicators.quote) throw new Error("no data");
   const q = r.indicators.quote[0], pts = [];
-  r.timestamp.forEach((t,i)=>{ const c=q.close[i]; if(c!=null) pts.push([t*1000,c]); });
+  r.timestamp.forEach((t,i)=>{ const c=q.close[i]; if(c==null) return; const o=q.open&&q.open[i]!=null?q.open[i]:c, h=q.high&&q.high[i]!=null?q.high[i]:Math.max(o,c), l=q.low&&q.low[i]!=null?q.low[i]:Math.min(o,c); pts.push([t*1000,c,o,Math.max(h,o,c),Math.min(l,o,c)]); });
   if(pts.length<2) throw new Error("no data yet");
   return {pts, prev:(r.meta&&(r.meta.chartPreviousClose??r.meta.previousClose))};
 }
@@ -741,15 +746,18 @@ async function loadChart(){
 }
 function chartDraw(d){
   const pts=d.pts, W=300, H=80, pad=4; chartPts=d;
-  let dHi=-1e18, dLo=1e18; pts.forEach(p=>{ if(p[1]>dHi) dHi=p[1]; if(p[1]<dLo) dLo=p[1]; });
-  let hi=dHi, lo=dLo; if(d.prev!=null){ hi=Math.max(hi,d.prev); lo=Math.min(lo,d.prev); } if(hi===lo){ hi+=1; lo-=1; }
-  const t0=pts[0][0], t1=pts[pts.length-1][0], X=t=>(t-t0)/((t1-t0)||1)*W, Y=v=>pad+(hi-v)/(hi-lo)*(H-2*pad);
-  const last=pts[pts.length-1][1], up = d.prev!=null ? last>=d.prev : last>=pts[0][1];
-  const line=pts.map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ");
-  const svg=$("chSvg"); svg.setAttribute("class", up?"up":"down");
-  svg.innerHTML = `<defs><linearGradient id="chg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".30"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>`+
-    (d.prev!=null ? `<line x1="0" x2="${W}" y1="${Y(d.prev).toFixed(1)}" y2="${Y(d.prev).toFixed(1)}" class="prev"/>` : "")+
-    `<polygon points="0,${H} ${line} ${W},${H}" fill="url(#chg)"/><polyline points="${line}" class="ln"/><line id="chX" x1="0" x2="0" y1="0" y2="${H}" class="xh" style="display:none"/>`;
+  let hi=-1e18, lo=1e18; pts.forEach(p=>{ if(p[3]>hi) hi=p[3]; if(p[4]<lo) lo=p[4]; });
+  const dHi=hi, dLo=lo;
+  if(hi===lo){ hi+=1; lo-=1; }
+  const t0=pts[0][0], t1=pts[pts.length-1][0], step=(pts.length>1?(t1-t0)/(pts.length-1):300000);
+  const span=(t1-t0)+step, X=t=>((t-t0)+step/2)/span*W, Y=v=>pad+(hi-v)/(hi-lo)*(H-2*pad);
+  const bw=Math.max(1.2, W/pts.length*0.62); let g="";
+  pts.forEach(p=>{
+    const x=X(p[0]), up=p[1]>=p[2], cl=up?"cu":"cd", yo=Y(p[2]), yc=Y(p[1]), top=Math.min(yo,yc), h=Math.max(Math.abs(yo-yc),0.8);
+    g+=`<line x1="${x.toFixed(2)}" x2="${x.toFixed(2)}" y1="${Y(p[3]).toFixed(1)}" y2="${Y(p[4]).toFixed(1)}" class="wk ${cl}"/><rect x="${(x-bw/2).toFixed(2)}" y="${top.toFixed(1)}" width="${bw.toFixed(2)}" height="${h.toFixed(1)}" class="bd ${cl}"/>`;
+  });
+  const svg=$("chSvg"); svg.setAttribute("class","");
+  svg.innerHTML = (d.prev!=null && d.prev>=lo && d.prev<=hi ? `<line x1="0" x2="${W}" y1="${Y(d.prev).toFixed(1)}" y2="${Y(d.prev).toFixed(1)}" class="prev"/>` : "")+g+`<line id="chX" x1="0" x2="0" y1="0" y2="${H}" class="xh" style="display:none"/>`;
   const day = new Date(t1).toDateString()!==new Date().toDateString() ? new Date(t0).toLocaleDateString([], {weekday:"short"})+" " : "";
   $("chA").textContent = day+hm(t0); $("chB").textContent = hm(t1);
   chartInfoDefault(dHi,dLo,d.prev); chartHead();
@@ -761,10 +769,10 @@ function chartInfoDefault(hi,lo,prev){ $("chInfo").textContent = "H "+fmtP(hi)+"
     const d=chartPts; if(!d) return; const r=svg.getBoundingClientRect(); if(!r.width) return;
     const f=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)), t0=d.pts[0][0], t1=d.pts[d.pts.length-1][0], tt=t0+f*(t1-t0);
     let best=d.pts[0]; d.pts.forEach(p=>{ if(Math.abs(p[0]-tt)<Math.abs(best[0]-tt)) best=p; });
-    const x=(best[0]-t0)/((t1-t0)||1)*300, xl=$("chX"); if(xl){ xl.setAttribute("x1",x); xl.setAttribute("x2",x); xl.style.display=""; }
-    $("chInfo").textContent = fmtP(best[1])+" · "+hm(best[0]);
+    const stp=d.pts.length>1?(t1-t0)/(d.pts.length-1):300000, x=((best[0]-t0)+stp/2)/((t1-t0)+stp)*300, xl=$("chX"); if(xl){ xl.setAttribute("x1",x); xl.setAttribute("x2",x); xl.style.display=""; }
+    $("chInfo").textContent = "O "+fmtP(best[2])+" H "+fmtP(best[3])+" L "+fmtP(best[4])+" C "+fmtP(best[1])+" · "+hm(best[0]);
   };
-  const off = ()=>{ const d=chartPts; if(!d) return; const xl=$("chX"); if(xl) xl.style.display="none"; let hi=-1e18,lo=1e18; d.pts.forEach(p=>{ if(p[1]>hi) hi=p[1]; if(p[1]<lo) lo=p[1]; }); chartInfoDefault(hi,lo,d.prev); };
+  const off = ()=>{ const d=chartPts; if(!d) return; const xl=$("chX"); if(xl) xl.style.display="none"; let hi=-1e18,lo=1e18; d.pts.forEach(p=>{ if(p[3]>hi) hi=p[3]; if(p[4]<lo) lo=p[4]; }); chartInfoDefault(hi,lo,d.prev); };
   svg.addEventListener("pointermove",show); svg.addEventListener("pointerdown",show); svg.addEventListener("pointerleave",off); svg.addEventListener("pointercancel",off); svg.addEventListener("pointerup",e=>{ if(e.pointerType!=="mouse") off(); });
   $("chClose").onclick = chartClose;
 })();
@@ -834,8 +842,13 @@ function addCd(){
   if(S.countdowns.length>=40){ alert("That's the maximum of 40 countdowns. Delete one first."); return; }
   const [y,m,d]=dt.value.split("-").map(Number), [hh,mm]=tm.value?tm.value.split(":").map(Number):[0,0];
   S.countdowns.push({id:Date.now()*1000+Math.floor(Math.random()*1000), n, t:new Date(y,m-1,d,hh,mm,0,0).getTime(), allDay:!tm.value});
-  nm.value=""; dt.value=""; tm.value=""; save(); renderCds();
+  nm.value=""; dt.value=""; tm.value=""; save(); renderCds(); formToggle($("cdToggle"),$("cdForm"),nm,false);
 }
+function formToggle(btn,form,focusEl,open){
+  const o = open==null ? form.hidden : open; form.hidden=!o; btn.setAttribute("aria-expanded",o); btn.textContent = o?"\u00d7 Close":"+ Add";
+  if(o) setTimeout(()=>{ try{focusEl.focus()}catch(e){} },0);
+}
+$("cdToggle").onclick = ()=>formToggle($("cdToggle"),$("cdForm"),$("cdName"));
 $("cdAdd").onclick = addCd;
 $("cdName").onkeydown = e=>{ if(e.key==="Enter" && !e.isComposing){ e.preventDefault(); addCd(); } };
 
@@ -1020,8 +1033,9 @@ function renderNotes(){
 function addNote(){
   const v = $("noteIn").value.trim(); if(!v) return;
   S.notes.unshift({id:Date.now(), t:Date.now(), text:v});
-  $("noteIn").value=""; save(); renderNotes();
+  $("noteIn").value=""; save(); renderNotes(); formToggle($("noteToggle"),$("noteForm"),$("noteIn"),false);
 }
+$("noteToggle").onclick = ()=>formToggle($("noteToggle"),$("noteForm"),$("noteIn"));
 $("noteAdd").onclick = addNote;
 $("noteIn").onkeydown = e=>{ if((e.ctrlKey||e.metaKey) && e.key==="Enter"){ e.preventDefault(); addNote(); } };
 $("undoBtn").onclick = ()=>{ if(!undo) return; const f=undo; undo=null; f(); $("toast").classList.remove("on"); };
