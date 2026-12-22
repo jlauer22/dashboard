@@ -929,6 +929,7 @@ $("bkFile").onchange = async ()=>{
 
 /* ---------- Google Drive sync (one small file in this app's private Drive folder) ---------- */
 const GOOGLE_CLIENT_ID = "1049844591881-a9po8bc277jc3mh2ugaedqclnitb55fk.apps.googleusercontent.com";   // built in, so every browser is already set up (not a secret)
+const GOOGLE_ACCOUNT = "jlauer22@gmail.com";   // preselects this Google account so it never asks which one
 const DRV = {tok:null, exp:0, fileId:null, st:"off", msg:"", last:0, busy:false, again:false, defer:false, tc:null, tcCid:"", pend:null, cool:0};
 const lsGet = k=>{ try{ return localStorage.getItem(k)||""; }catch(e){ return ""; } };
 const lsSet = (k,v)=>{ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} };
@@ -955,7 +956,7 @@ function getToken(interactive){
     if(!DRV.tc || DRV.tcCid!==cid()){
       DRV.tcCid = cid();
       DRV.tc = google.accounts.oauth2.initTokenClient({
-        client_id: cid(), scope: "https://www.googleapis.com/auth/drive.appdata",
+        client_id: cid(), scope: "https://www.googleapis.com/auth/drive.appdata", login_hint: GOOGLE_ACCOUNT,
         callback: r=>{ const p=DRV.pend; DRV.pend=null; if(!p) return;
           if(r.error || !r.access_token) p.rej(new Error(r.error_description||r.error||"No token"));
           else { DRV.tok=r.access_token; DRV.exp=Date.now()+(+r.expires_in||3600)*1000; p.res(DRV.tok); } },
@@ -964,7 +965,7 @@ function getToken(interactive){
     }
     DRV.pend = {res,rej};
     setTimeout(()=>{ if(DRV.pend && DRV.pend.res===res){ DRV.pend=null; rej(new Error("timeout")); } }, interactive?120000:15000);
-    DRV.tc.requestAccessToken({prompt: interactive ? "" : "none"});
+    DRV.tc.requestAccessToken({prompt: interactive ? "" : "none", login_hint: GOOGLE_ACCOUNT});
   }));
 }
 async function dfetch(url, opt){
@@ -1083,8 +1084,8 @@ $("drvOff").onclick = ()=>{
   lsSet("dashdrive","0"); DRV.tok=null; DRV.st="off"; DRV.msg=""; drvUi();
 };
 /* a token lasts about an hour; the first tap after it lapses renews it (a tap is needed so the browser allows the quick sign-in popup) */
-document.addEventListener("pointerdown", e=>{
-  if(e.target.closest && e.target.closest("#drvWrap")) return;
+document.addEventListener("click", e=>{
+  if(e.target.closest && e.target.closest("#drvWrap,#driveBtn")) return;
   if(wantDrive() && !DRV.busy && !tokOk() && Date.now()>DRV.cool){ DRV.cool=Date.now()+20000; drvSync(false); }
 }, true);
 function drvPoll(){
