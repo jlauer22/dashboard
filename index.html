@@ -116,7 +116,7 @@
   @keyframes tfu{from{color:var(--up)}to{color:var(--text)}}
   @keyframes tfd{from{color:var(--down)}to{color:var(--text)}}
   .tp.fu{animation:tfu 1.4s ease-out}.tp.fd{animation:tfd 1.4s ease-out}
-  .live{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--up);margin-right:6px;vertical-align:middle}
+  .live{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3f7f62;margin-right:6px;vertical-align:middle;opacity:.8}
   .live.off{background:var(--dim)}
 
   /* compact markets */
@@ -190,7 +190,7 @@
   .tl{letter-spacing:.08em}
   .tp{font-weight:600;overflow:hidden}
   .tc.up{text-shadow:0 0 8px rgba(57,255,136,.45)} .tc.down{text-shadow:0 0 8px rgba(255,77,109,.45)}
-  .live{box-shadow:0 0 8px var(--up)} .live.off{box-shadow:none}
+  .live{box-shadow:none}
   .wx-big{color:#fff;text-shadow:0 0 14px rgba(0,229,255,.45)}
   .day,.ni .nt:focus{border-radius:4px}
   .toast{z-index:60;background:#10162b;border-color:var(--accent);box-shadow:0 0 18px rgba(0,229,255,.3)}
@@ -241,8 +241,8 @@
   .mkt{display:none;align-items:center;gap:6px;font-size:11.5px;font-weight:600;letter-spacing:.04em;white-space:nowrap;padding:1px 8px;border:1px solid var(--line);border-radius:4px;color:var(--dim);text-transform:none}
   .mkt.on{display:inline-flex}
   .mkt .d{width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none}
-  .mkt.open{color:var(--up);border-color:rgba(57,255,136,.35)}
-  .mkt.open .d{background:var(--up);box-shadow:0 0 8px var(--up)}
+  .mkt.open{color:#7fa592;border-color:var(--line)}
+  .mkt.open .d{background:#3f7f62;box-shadow:none}
   .mkt .s{display:none}
   @media(max-width:600px){.mkt .l{display:none}.mkt .s{display:inline}.asof.ok .lt{display:none}.mkt{font-size:11px;gap:4px;padding:1px 5px;letter-spacing:0}.hl{gap:0 5px}}
   #driveBtn.ok{color:var(--accent);border-color:rgba(0,229,255,.45)}
@@ -353,7 +353,6 @@
   #noteQ{width:100%;margin:0 0 6px;font:inherit;font-size:14px;padding:7px 10px;min-height:36px} #noteQ[hidden]{display:none}
   .ni .pin{flex:none;border:none;background:none;color:var(--dim);font-size:17px;line-height:1;width:34px;min-height:34px;padding:0;align-self:flex-start} .ni .pin:hover{color:var(--accent);box-shadow:none}
   .ni.pinned .pin{color:var(--accent);text-shadow:0 0 8px rgba(0,229,255,.55)}
-  .ni.pinned{box-shadow:inset 2px 0 0 var(--accent)}
   #noteList.filtering .grip{display:none}
   /* countdowns: repeat, edit, soon */
   .cdrep{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);cursor:pointer} .cdrep input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--accent)}
@@ -430,7 +429,7 @@
 <header>
   <div class="clk"><span id="clock"></span><span id="clock24" title="24-hour time"></span></div>
   <div class="life" id="life">
-    <div class="life-top"><span class="life-lbl">Life remaining</span><span class="life-pct" id="lifePct"></span><span class="life-rem" id="lifeRem"></span><span class="life-left" id="lifeLeft"></span><button id="lifeWk" class="life-ed" type="button" title="See your life in weeks" aria-label="See your life in weeks" hidden>&#9638;</button><button id="lifeEdit" class="life-ed" type="button" title="Change birthday" aria-label="Change birthday" hidden>&#9998;</button></div>
+    <div class="life-top"><span class="life-lbl">Life bar</span><span class="life-pct" id="lifePct"></span><span class="life-rem" id="lifeRem"></span><span class="life-left" id="lifeLeft"></span><button id="lifeWk" class="life-ed" type="button" title="See your life in weeks" aria-label="See your life in weeks" hidden>&#9638;</button><button id="lifeEdit" class="life-ed" type="button" title="Change birthday" aria-label="Change birthday" hidden>&#9998;</button></div>
     <div class="life-barw" id="lifeBarW" role="button" tabindex="0" aria-pressed="false" aria-label="Show or hide the life details" title="Click to show or hide the details"><div class="life-bar" id="lifeBar"><i id="lifeFill"></i></div></div>
     <form class="life-form" id="lifeForm" hidden>
       <label for="lifeDate" id="lifeAsk">Your birthday</label><input type="date" id="lifeDate"><button type="submit">Save</button><button type="button" id="lifeCancel">Cancel</button>
